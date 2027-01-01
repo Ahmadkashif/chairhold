@@ -9,7 +9,7 @@ import { batteryName, both, chairSize, doorSize, headline, kindName, stopText, t
 import type { Sheet } from "@/engine/types";
 import { type AskRow, card, type CardStep, type ChairRow, live, openChair, planeDoors, status } from "@/product/book";
 import { linesFor, others } from "@/product/desk";
-import { when } from "@/product/lines";
+import { clock, when } from "@/product/lines";
 import { Doorway } from "@/product/pic";
 import { tellAction } from "@/product/words";
 import { pageWorkspace } from "@/server/page";
@@ -31,7 +31,7 @@ export default async function Page({ params }: PageProps<"/app/chairs/[id]">) {
     <>
       <p className="crumb"><Link href={`/app?day=${f.day}`}>{f.day}</Link> <Link href={`/app/flights/${f.id}`}>{f.number}, {f.origin} to {f.dest}, {f.departs}</Link></p>
       <div className={`verdict ${s.light}`}><h1>{s.say}</h1><p>{sheet.name}, tag {row.tag}{row.booking && `, ${row.booking}`}. {plane.name}{f.tail && ` ${f.tail}`}</p></div>
-      {c.was && <p className="note swap-note"><strong>{{ swap: `The plane changed from ${c.was.plane} at ${c.was.at.slice(11, 16)} UTC.`, doors: "The door sizes or the space to keep changed.", chair: "The chair's sheet changed.", flight: "The chair moved to this flight." }[c.was.why]}</strong> The earlier plan is taken back. {c.was.loaded && "The chair was already on board the other plane, so someone has to bring it over."}</p>}
+      {c.was && <p className="note swap-note"><strong>{{ swap: `The plane changed from ${c.was.plane} at ${clock(ws, c.was.at)}.`, doors: "The door sizes or the space to keep changed.", chair: "The chair's sheet changed.", flight: "The chair moved to this flight." }[c.was.why]}</strong> The earlier plan is taken back. {c.was.loaded && "The chair was already on board the other plane, so someone has to bring it over."}</p>}
       {answer && !ask.used_at && <div className="note"><p><strong>The passenger has answered.</strong> {batteryName[answer.sheet.battery]}. {both(answer.sheet.kg)}. {turnName[answer.sheet.turn]}. {answer.words && `They write: “${answer.words}”`}</p><Act move="answers">Use these answers</Act></div>}
       <div className="chair-grid">
         <section className="fit" aria-labelledby="h-fit"><h2 id="h-fit">{plane.name}</h2>
@@ -40,13 +40,13 @@ export default async function Page({ params }: PageProps<"/app/chairs/[id]">) {
           {st === "planned" && <>{[...blocked.map((a) => a.say), ...(c.battery.stop && !blocked.some((a) => a.key === "battery" || a.key === "wh") ? [c.battery.stop] : []), ...c.asks.filter((a) => a.key === "tape").map((a) => a.say)].length > 0 && <div className="asks"><h3>Before you can confirm</h3><ul>{[...blocked.map((a) => ({ k: a.key as string, say: a.say })), ...(c.battery.stop && !blocked.some((a) => a.key === "battery" || a.key === "wh") ? [{ k: "b", say: c.battery.stop }] : []), ...c.asks.filter((a) => a.key === "tape").map((a) => ({ k: "tape", say: a.say }))].map((a) => <li key={a.k}>{a.say} {a.k === "doors" && <Link href={`/app/planes#p-${plane.id}`}>Check the doors</Link>}</li>)}</ul></div>}
             {canConfirm && <p><Act move="confirm">{c.fit.verdict === "tight" ? "I taped it, confirm this plan" : "Confirm this plan"}</Act></p>}
             {!c.fit.plan && c.fit.ifTurned && <p>It would go {({ upright: "upright", back: "tipped on its back", side: "laid on its side" })[c.fit.ifTurned.way]} through the {c.fit.ifTurned.door.toLowerCase()}. Ask the owner or the maker if that is allowed, and write down who said so.</p>}</>}
-          {c.confirm && st !== "planned" && <p className="by">Confirmed by {c.confirm.by}, {when(c.confirm.at)}</p>}
+          {c.confirm && st !== "planned" && <p className="by">Confirmed by {c.confirm.by}, {when(ws, c.confirm.at)}</p>}
           <details><summary>Every door</summary><table><tbody>{doors.map((d, i) => { const r = c.fit.doors[i]; return <tr key={d.name}><th scope="row">{d.name}<small>{doorSize(d.w, u)} wide, {doorSize(d.h, u)} high</small></th><td>{r.plan ? `${r.plan.verdict === "tight" ? "Tight" : "Fits"}: ${sheet.shapes[r.plan.shape].name.toLowerCase()}, ${wayName(r.plan).toLowerCase()}` : stopText(r.stop!, u)}</td></tr>; })}</tbody></table></details>
         </section>
         <section className="now" aria-labelledby="h-now"><h2 id="h-now">What happens next</h2>
           <p className="acts">{st === "ready" && !f.off && <Act move="loaded">It is on board</Act>}{st === "loaded" && <Act move="unloaded">It is off the plane</Act>}{st === "unloaded" && !m.harm && <Act move="back">Back with the passenger</Act>}{(st !== "planned" || m.harm) && <Act move="undo" plain>Take back the last step</Act>}</p>
-          <h3>The passenger</h3><ul className="duties">{duties.map(([key, name, done, can]) => <li key={key}><span>{name}{done && <small>{done.by}, {when(done.at)}</small>}</span>{!done && (can ? <Act move={key} plain>Done</Act> : <small>Later</small>)}</li>)}</ul>
-          {m.harm && <p className="note"><strong>{{ damaged: "Damaged", late: "Late", lost: "Not found" }[m.harm.kind]}.</strong> {m.harm.what} <small>{m.harm.by}, {when(m.harm.at)}</small></p>}
+          <h3>The passenger</h3><ul className="duties">{duties.map(([key, name, done, can]) => <li key={key}><span>{name}{done && <small>{done.by}, {when(ws, done.at)}</small>}</span>{!done && (can ? <Act move={key} plain>Done</Act> : <small>Later</small>)}</li>)}</ul>
+          {m.harm && <p className="note"><strong>{{ damaged: "Damaged", late: "Late", lost: "Not found" }[m.harm.kind]}.</strong> {m.harm.what} <small>{m.harm.by}, {when(ws, m.harm.at)}</small></p>}
           <h3>Papers</h3><ul className="papers"><li><a href={`${path}/paper?kind=tag`} target="_blank">Tag for the chair</a></li><li><a href={`${path}/paper?kind=check-in`} target="_blank">Notice of rights at check-in</a></li>{m.harm && <li><a href={`${path}/paper?kind=claim`} target="_blank">Notice after mishandling</a></li>}<li><a href={`${path}/paper?kind=record`} target="_blank">Record of this chair</a></li></ul>
           {live(st) && <details><summary>It can&apos;t go on this flight</summary><WhyForm path={path} body={{ do: "left" }} name="why" label="Why?" button="It is not going" /></details>}
           {["loaded", "unloaded", "back"].includes(st) && <details><summary>Something went wrong with it</summary><HarmForm path={path} /></details>}
@@ -65,7 +65,7 @@ export default async function Page({ params }: PageProps<"/app/chairs/[id]">) {
       <section><h2>Photos</h2>{photos.length ? <ul className="photos">{photos.map((p) => <li key={p.id}><a href={`/api/files/${p.id}?view`} target="_blank">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={`/api/files/${p.id}?view`} alt={`${photoNames[p.when]}, by ${p.by}`} loading="lazy" /></a><span>{photoNames[p.when]}, {p.by}</span></li>)}</ul> : <p>No photos yet. One before loading and one after settles most questions.</p>}<details><summary>Add a photo</summary><PhotoForm path={`${path}/photos`} /></details></section>
-      <section><h2>History of this chair</h2><ul className="log">{linesFor(ws.id, row.tag).map((l) => <li key={l.id}><time dateTime={l.at}>{when(l.at)}</time><span>{tellAction(l.action)}{l.subject && l.subject !== row.tag && `. ${l.subject.replace(`${row.tag}: `, "")}`}</span><span>{l.user_name}</span></li>)}</ul></section>
+      <section><h2>History of this chair</h2><ul className="log">{linesFor(ws.id, row.tag).map((l) => <li key={l.id}><time dateTime={l.at}>{when(ws, l.at)}</time><span>{tellAction(l.action)}{l.subject && l.subject !== row.tag && `. ${l.subject.replace(`${row.tag}: `, "")}`}</span><span>{l.user_name}</span></li>)}</ul></section>
       {ws.role === "owner" && <p className="plain"><Do path={path} method="DELETE" confirm={`Delete ${row.tag} with its photos and steps?`} then={`/app?day=${f.day}`}>Delete this chair</Do></p>}
     </>
   );

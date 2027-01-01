@@ -8,7 +8,6 @@ import { type Desk, others, settle } from "./flights.ts";
 import type { ChairMove } from "./input.ts";
 import { act } from "./moves.ts";
 
-export const today = () => new Date().toISOString().slice(0, 10);
 /** The next free tag number of this station. People may type the airline's own instead. */
 export function nextTag(ws: Desk) { let n = ws.data.count("chair") + 1; const taken = db().prepare("select 1 from chair where workspace_id = ? and tag = ?"); while (taken.get(ws.id, `CH-${String(n).padStart(4, "0")}`)) n++; return `CH-${String(n).padStart(4, "0")}`; }
 

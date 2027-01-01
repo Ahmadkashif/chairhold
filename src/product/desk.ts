@@ -3,7 +3,8 @@ import type { Sheet } from "../engine/types.ts";
 import { db } from "../server/db.ts";
 import { Oops } from "../server/errors.ts";
 import type { AuditRow } from "../server/audit.ts";
-import { type AskRow, type ChairRow, type FlightRow, live, type Open, openChair, type Photo, type SheetRow } from "./book.ts";
+import { type AskRow, type ChairRow, closed, type FlightRow, live, type Open, openChair, openFirst, type Photo, type SheetRow } from "./book.ts";
+import { replaced } from "./earlier.ts";
 import { type Desk, others, settle } from "./flights.ts";
 import type { ChairMove } from "./input.ts";
 import { act } from "./moves.ts";
@@ -24,22 +25,24 @@ export async function moveChair(ws: Desk, id: string, m: ChairMove, by: string):
   const save = async (set: Partial<ChairRow>, what: string, subject?: string, before?: unknown, after?: unknown) => { const next = ws.data.update<ChairRow>("chair", id, set); ws.record(what, `${row.tag}${subject ? `: ${subject}` : ""}`, before, after); return next; };
   if (m.do === "about") return openChair(ws.data, await save({ booking: m.booking, note: m.note }, "chair.changed", undefined, { booking: row.booking, note: row.note }, { booking: m.booking, note: m.note }));
   if (m.do === "sheet" || m.do === "answers") {
-    if (!live(row.state)) throw new Oops(409, "This flight is over for the chair, so its record stays as it was.", "closed");
+    if (!live(row.state)) throw new Oops(409, "This flight is over for the chair, so its record stays as it was.", "closed"); if (closed(c)) throw new Oops(409, openFirst, "closed");
     let sheet = m.do === "sheet" ? m.sheet : null, note = row.note;
     if (m.do === "answers") {
       const ask = ws.data.list<AskRow>("ask", { where: { chair_id: id }, limit: 1 })[0]; if (!ask?.answer) throw new Oops(409, "The passenger has not answered yet.");
       const a = JSON.parse(ask.answer) as { sheet: Sheet; words: string }; sheet = a.sheet; note = a.words || row.note; ws.data.update("ask", ask.id, { used_at: new Date().toISOString() });
     }
-    await save({ sheet: JSON.stringify(sheet), note }, m.do === "answers" ? "answers.used" : "chair.measured", sheet!.name, c.sheet, sheet);
+    await save({ sheet: JSON.stringify(sheet), note }, m.do === "answers" ? "answers.used" : "chair.measured", sheet!.name, m.do === "answers" ? { ...c.sheet, note: row.note } : c.sheet, m.do === "answers" ? { ...sheet, note } : sheet);
     await settle(ws, [c.flight], "chair"); return openChair(ws.data, ws.data.get<ChairRow>("chair", id));
   }
   if (m.do === "flight") {
     if (row.state === "loaded") throw new Oops(409, "The chair is on board. Take that step back first.", "order");
     if (!live(row.state) && row.state !== "left") throw new Oops(409, "This flight is over for the chair. Add it again for the next one.", "closed");
+    if (c.marks.harm) throw new Oops(409, "Something went wrong on this flight, so the record stays with it. Add the chair again for the next one.", "closed");
     const to = ws.data.get<FlightRow>("flight", m.flight_id, "That flight"), was = { at: new Date().toISOString(), plane: c.plane.name, why: "flight", loaded: false };
-    return openChair(ws.data, await save({ flight_id: to.id, state: "planned", confirm: null, was: JSON.stringify(was), ticks: "[]", marks: JSON.stringify({ ...(c.marks.notice ? { notice: c.marks.notice } : {}) }) }, "chair.rebooked", `${to.number}, ${to.day}`, `${c.flight.number}, ${c.flight.day}`, `${to.number}, ${to.day}`));
+    const set = { flight_id: to.id, state: "planned" as const, confirm: null, was: JSON.stringify(was), ticks: "[]", marks: JSON.stringify({ ...(c.marks.notice ? { notice: c.marks.notice } : {}) }) };
+    return openChair(ws.data, await save(set, "chair.rebooked", `${to.number}, ${to.day}`, { flight: `${c.flight.number}, ${c.flight.day}`, ...replaced(c, set) }, { flight: `${to.number}, ${to.day}` }));
   }
-  const d = act(c, m, by); return openChair(ws.data, await save(d.set, d.what, d.subject));
+  const d = act(c, m, by); return openChair(ws.data, await save(d.set, d.what, d.subject, replaced(c, d.set)));
 }
 export const photosOf = (r: ChairRow) => JSON.parse(r.photos) as Photo[];
 export const linesFor = (workspaceId: string, tag: string) => db().prepare("select id, user_name, action, subject, before, after, at from audit where workspace_id = ? and (subject = ? or subject like ? escape '\\') order by id").all(workspaceId, tag, `${tag.replace(/[\\%_]/g, "\\$&")}: %`) as AuditRow[];

@@ -35,7 +35,7 @@ export const ChairMove = z.union([
   z.object({ do: z.literal("about"), booking: text(40), note: text(1000) }),
   z.object({ do: z.literal("sheet"), sheet: SheetIn }),
   z.object({ do: z.literal("flight"), flight_id: words(64, "Pick the flight") }),
-  z.object({ do: z.enum(["confirm", "loaded", "unloaded", "back", "undo", "notice", "told", "offered", "off-told", "claim", "answers"]) }),
+  z.object({ do: z.enum(["confirm", "loaded", "unloaded", "back", "undo", "open", "notice", "told", "offered", "off-told", "claim", "answers"]) }),
   z.object({ do: z.literal("left"), why: words(500, "Say why it did not go in") }), harm,
 ]);
 export type LoaderMove = z.infer<typeof LoaderMove>;

@@ -107,6 +107,10 @@ test("from sign-up to a chair that comes back, with a swap on the way, then invi
   await expect(heading(loader, "Back with the passenger")).toBeVisible();
   await ramp.close();
   await page.reload(); await expect(page.locator(".log")).toContainText("Kim (by link)");
+  // Closed: a step is corrected only after someone opens the record, and the history keeps what stood there.
+  await expect(page.getByText("This record is closed.")).toBeVisible(); await expect(page.getByRole("button", { name: "Take back the last step" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Open the record again" }).click(); await expect(page.locator(".log")).toContainText("Before: Back with the passenger (Kim,"); await checkPage(page);
+  await page.getByRole("button", { name: "Back with the passenger" }).click(); await expect(heading(page, "Back with the passenger")).toBeVisible();
   const record = await paper(page, "Record of this chair"); for (const x of ["Glide 3", "Kim", "Plan taken back", "Back with the passenger"]) expect(record).toContain(x);
   await page.goto("/app/record"); await expect(page.getByText("1 chair carried, 0 mishandled.")).toBeVisible(); await expect(page.locator("tbody tr")).toContainText("told it is off"); await checkPage(page);
   const csv = page.waitForEvent("download"); await page.getByRole("link", { name: "Download as CSV" }).click(); expect((await csv).suggestedFilename()).toMatch(/\.csv$/);

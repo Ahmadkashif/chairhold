@@ -4,6 +4,9 @@ import { PlaneForm, TypeForm } from "@/client/desk";
 import { planeType, planeTypes } from "@/engine/doors";
 import { doorSize, weight } from "@/engine/say";
 import { planeDoors, type PlaneRow, stationOf } from "@/product/book";
+import { Checked } from "@/product/checked";
+import { checkedVersions } from "@/product/earlier";
+import { askOwner, canDelete } from "@/product/finished";
 import { pageWorkspace } from "@/server/page";
 import { dayOf } from "@/server/zone";
 
@@ -18,7 +21,7 @@ export default async function Page() {
           <svg viewBox={`0 0 ${doors.reduce((n, d) => n + d.w + 200, 0)} 1900`} aria-hidden="true">{doors.map((d, i) => { const x = doors.slice(0, i).reduce((n, y) => n + y.w + 200, 100); return <rect key={d.name} x={x} y={1880 - d.h} width={d.w} height={d.h} rx={70} className="mini-door" />; })}</svg>
           <div className="door-list"><table><thead><tr><th scope="col">Door</th><th scope="col">Wide</th><th scope="col">High</th><th scope="col">Limit</th></tr></thead><tbody>{doors.map((d) => <tr key={d.name}><th scope="row">{d.name}</th><td>{doorSize(d.w, u)}</td><td>{doorSize(d.h, u)}</td><td>{d.kg ? weight(d.kg, u) : "None set"}</td></tr>)}</tbody></table>
             {t && <p className="fine">{t.note} From {t.sources.map((s, i) => <span key={s.link}>{i ? " and " : ""}<a href={s.link}>{s.name}</a></span>)}.</p>}
-            <details><summary>Change {p.name}</summary><PlaneForm units={u} plane={{ id: p.id, name: p.name, tails: p.tails, note: p.note, doors }} /><p className="plain"><Do path={`/api/planes/${p.id}`} method="DELETE" confirm={`Delete ${p.name}?`}>Delete this plane</Do></p></details></div></li>); })}</ul>
+            <details><summary>Change {p.name}</summary><PlaneForm units={u} plane={{ id: p.id, name: p.name, tails: p.tails, note: p.note, doors }} />{canDelete(ws, p) ? <p className="plain"><Do path={`/api/planes/${p.id}`} method="DELETE" confirm={`Delete ${p.name}?`}>Delete this plane</Do></p> : <p className="fine">Somebody checked the doors of this plane. {askOwner(ws)}</p>}</details><Checked list={checkedVersions(ws, "plane", p.id, u)} /></div></li>); })}</ul>
       <div className="two"><section className="box"><h2>Add a type we know</h2><TypeForm types={planeTypes.filter((t) => !have.has(t.key)).map((t) => [t.key, t.name])} /></section><section className="box"><h2>Add your own</h2><details><summary>Type the door sizes</summary><PlaneForm units={u} /></details></section></div></>
   );
 }

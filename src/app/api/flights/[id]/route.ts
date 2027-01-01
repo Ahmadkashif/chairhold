@@ -1,4 +1,5 @@
 import type { FlightRow, PlaneRow } from "@/product/book";
+import { assertCanDelete } from "@/product/finished";
 import { changePlane } from "@/product/flights";
 import { FlightMove } from "@/product/input";
 import { api } from "@/server/api";
@@ -16,5 +17,6 @@ export const PATCH = api(async ({ ws, params, body }) => {
 export const DELETE = api(({ ws, params }) => {
   const f = ws.data.get<FlightRow>("flight", params.id, "That flight");
   if (ws.data.list("chair", { where: { flight_id: f.id }, limit: 1 }).length) throw new Oops(409, "There are chairs on this flight. Move or delete them first.");
+  assertCanDelete(ws, f, "A chair went on this flight or was left behind from it.");
   ws.data.remove("flight", f.id); ws.record("flight.deleted", `${f.number}, ${f.day}`);
 });

@@ -5,7 +5,7 @@ import { HarmForm, PhotoForm } from "@/client/desk";
 import { quiet } from "@/client/quiet";
 import { batteryName, both, chairSize, headline, wayName } from "@/engine/say";
 import type { Sheet } from "@/engine/types";
-import { type AskRow, card, type ChairRow, openChair, stationOf } from "@/product/book";
+import { type AskRow, card, type ChairRow, closed, openChair, stationOf } from "@/product/book";
 import { clock, flightLine } from "@/product/lines";
 import { Chair } from "@/product/pic";
 import { addressOf } from "@/server/api";
@@ -37,7 +37,7 @@ export default async function Page({ params }: PageProps<"/s/[token]">) {
       {st === "loaded" && k && <Work path={path} id={`${v.row.id}-off`} move="unloaded" button="It is off the plane" groups={[["At the other end, first", k.back.slice(0, 1)]]} />}
       {st === "unloaded" && !marks.harm && k && <Work path={path} id={`${v.row.id}-back`} move="back" button="Back with the passenger" groups={[["Put it back together", k.back.slice(1)]]} />}
       {(st === "ready" || st === "planned" || st === "loaded") && <details><summary>{st === "loaded" ? "It had to come off before departure" : "It can't go"}</summary><LeftForm path={path} /></details>}
-      {(st === "loaded" || st === "unloaded" || st === "back") && <details><summary>Something is wrong with it</summary><HarmForm path={path} by /></details>}
+      {(st === "loaded" || st === "unloaded" || st === "back") && !(marks.harm && closed(c)) && <details><summary>Something is wrong with it</summary><HarmForm path={path} by /></details>}
       <details><summary>Photos ({photos.length})</summary><PhotoForm path={`${path}/photo`} by />{photos.length > 0 && <ul className="photos">{photos.map((p) => <li key={p.id}><a href={`${path}/photo?id=${p.id}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={`${path}/photo?id=${p.id}`} alt={`${photoNames[p.when]}, by ${p.by}`} loading="lazy" /></a><span>{photoNames[p.when]}, {p.by}</span></li>)}</ul>}</details>

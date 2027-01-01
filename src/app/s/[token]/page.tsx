@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { AnswerForm } from "@/client/answer";
 import { Fresh, LeftForm, Work } from "@/client/card";
 import { HarmForm, PhotoForm } from "@/client/desk";
+import { quiet } from "@/client/quiet";
 import { batteryName, both, chairSize, headline, wayName } from "@/engine/say";
 import type { Sheet } from "@/engine/types";
 import { type AskRow, card, type ChairRow, openChair, stationOf } from "@/product/book";
@@ -13,7 +13,7 @@ import { pageShare } from "@/server/page";
 import { scoped } from "@/server/scoped";
 import { openShare, type Visit } from "@/server/share";
 
-export const metadata: Metadata = { title: "Wheelchair", robots: "noindex" };
+export const metadata = quiet("For this flight");
 const photoNames = { before: "Before loading", loaded: "In the hold", after: "After the flight", label: "Label" };
 
 export default async function Page({ params }: PageProps<"/s/[token]">) {

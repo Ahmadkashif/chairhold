@@ -1,9 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
 import { pdfText } from "../api/pdf-text";
-import { checkPage as check, lastMail, linkIn, newEmail, openMenu, password, signIn, signUp } from "./helpers";
+import { checkPage as check, lastMail, linkIn, newEmail, openMenu, password, quietLink, signIn, signUp } from "./helpers";
 
 /** Next.js swaps the title element while a page refreshes, so wait for the title to be back. */
-const checkPage = async (page: Page) => { await expect(page).toHaveTitle(/Chairhold/); await check(page); };
+const checkPage = async (page: Page) => { await expect(page).toHaveTitle(page.url().includes("/s/") ? "For this flight" : page.url().endsWith("/no-such-page") ? "Page not found" : /Chairhold/); await check(page); };
 const today = new Date().toISOString().slice(0, 10);
 const list = (plane: string, tail: string) => `flight,date,from,to,departs,aircraft,tail\nZZ 412,${today},PIT,ORD,23:35,${plane},${tail}\nZZ 418,${today},PIT,ORD,23:50,B738,N902ZZ`;
 const heading = (page: Page, name: string | RegExp) => page.getByRole("heading", { level: 1, name });
@@ -72,7 +72,7 @@ test("from sign-up to a chair that comes back, with a swap on the way, then invi
 
   // The loader's own phone, with no account.
   const ramp = await browser.newContext({ viewport: { width: 360, height: 740 } }), loader = await ramp.newPage();
-  await loader.goto(card);
+  await loader.goto(card); await quietLink(ramp.request, card);
   await expect(heading(loader, "Ready to load")).toBeVisible(); await expect(loader.getByText("Bag and tag: Seat cushion")).toBeVisible(); await expect(loader.getByText("Lift it by the frame.")).toBeVisible();
   await expect(loader.getByText("Q8JDL6")).toHaveCount(0);
   await checkPage(loader);
@@ -202,7 +202,7 @@ test("the owner's answers replace the guesses, and tipping needs their word", as
   await page.goto("/app"); await page.locator(".board-chairs a", { hasText: "Permobil M3" }).click(); await page.waitForURL(/\/app\/chairs\/.+/);
   await page.getByRole("button", { name: "Make a link for the passenger" }).click();
   const url = await page.locator("[data-part=share] code").innerText(), at = await browser.newContext({ viewport: { width: 360, height: 740 } }), who = await at.newPage();
-  await who.goto(url); await expect(heading(who, "Tell us about your chair")).toBeVisible(); await checkPage(who);
+  await who.goto(url); await expect(heading(who, "Tell us about your chair")).toBeVisible(); await checkPage(who); await quietLink(at.request, url);
   await who.getByLabel("Centimetres, kilograms").check(); await expect(who.getByLabel("Height, cm").first()).toHaveValue(/^\d+(\.\d)?$/);
   await who.getByLabel("May we tip your chair?").selectOption("May be tipped back or laid on its side");
   await who.getByLabel("Your directions for the people who load it").fill("Lay it on the left side, never the right.");

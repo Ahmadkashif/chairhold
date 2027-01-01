@@ -5,9 +5,9 @@ import type { Door, Sheet } from "../engine/types.ts";
 import type { Scoped } from "../server/scoped.ts";
 
 export type StationRow = { id: string; units: Units; spare: number; airline: string; cro: string; claim: string; mail: number; feed_hash: string | null; feed_at: string | null };
-export type PlaneRow = { id: string; name: string; type_key: string | null; tails: string; doors: string; note: string; confirmed_by: string | null; confirmed_at: string | null };
-export type SheetRow = { id: string; name: string; code: string; data: string; confirmed_by: string | null; confirmed_at: string | null; updated_at: string };
-export type FlightRow = { id: string; number: string; day: string; origin: string; dest: string; departs: string; plane_id: string; tail: string; swap: string | null; off: number };
+export type PlaneRow = { id: string; name: string; type_key: string | null; tails: string; doors: string; note: string; confirmed_by: string | null; confirmed_at: string | null; finished_at: string | null };
+export type SheetRow = { id: string; name: string; code: string; data: string; confirmed_by: string | null; confirmed_at: string | null; finished_at: string | null; updated_at: string };
+export type FlightRow = { id: string; number: string; day: string; origin: string; dest: string; departs: string; plane_id: string; tail: string; swap: string | null; off: number; finished_at: string | null };
 export type State = "planned" | "ready" | "loaded" | "left" | "unloaded" | "back";
 export type ChairRow = { id: string; tag: string; flight_id: string; booking: string; note: string; sheet: string; state: State; confirm: string | null; was: string | null; marks: string; ticks: string; photos: string; created_at: string };
 export type AskRow = { id: string; chair_id: string; answer: string | null; answered_at: string | null; used_at: string | null };
@@ -38,6 +38,9 @@ export function openChair(data: Scoped, row: ChairRow): Open {
 
 /** Before it is unloaded, the plan still matters. After that the record stands as it was. */
 export const live = (s: State) => s === "planned" || s === "ready" || s === "loaded";
+/** Nothing is left to do: the chair is back with the passenger, or the notice after mishandling was given. */
+export const closed = (c: Pick<Open, "row" | "marks">) => (c.marks.harm ? !!c.marks.claim : c.row.state === "back");
+export const openFirst = "This record is closed. Open it again first.";
 export type Light = "stop" | "ask" | "go" | "done";
 /** One word and one line for a list. */
 export function status(c: Open): { light: Light; say: string } {

@@ -73,7 +73,8 @@ test("every step in order, each one undone, and a record that shows who and when
   expect((await p.call("PATCH", `/api/chairs/${c.id}`, { do: "told" })).status).toBe(409);
   for (const [step, state] of [["notice", "ready"], ["loaded", "loaded"], ["told", "loaded"], ["unloaded", "unloaded"], ["off-told", "unloaded"], ["back", "back"]] as const) expect([step, (await move(p, c.id, step)).state]).toEqual([step, state]);
   const m = json<Marks>((await get(p, c.id)).marks); expect(Object.keys(m).sort()).toEqual(["back", "loaded", "notice", "offTold", "told", "unloaded"]); expect(m.back!.by).toBe(p.email.split("@")[0]);
-  for (const state of ["unloaded", "loaded", "ready", "planned"]) expect((await move(p, c.id, "undo")).state).toBe(state);
+  expect((await p.call("PATCH", `/api/chairs/${c.id}`, { do: "undo" })).status).toBe(409); expect((await move(p, c.id, "open")).state).toBe("unloaded");
+  for (const state of ["loaded", "ready", "planned"]) expect((await move(p, c.id, "undo")).state).toBe(state);
   expect((await p.call("PATCH", `/api/chairs/${c.id}`, { do: "undo" })).status).toBe(409);
 });
 

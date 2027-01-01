@@ -7,6 +7,7 @@ import { env } from "../server/env.ts";
 import { Oops } from "../server/errors.ts";
 import type { Scoped } from "../server/scoped.ts";
 import { type ChairRow, type FlightRow, live, type Open, open, openChair, planeDoors, type PlaneRow, sheetOf, stationOf, status, type Was } from "./book.ts";
+import { replaced } from "./earlier.ts";
 import type { FeedFlight } from "./input.ts";
 import type { z } from "zod";
 
@@ -38,9 +39,9 @@ export async function settle(ws: Desk, flights: FlightRow[], why: Was["why"], be
     // A chair nobody confirmed is only worth a message when the new plane is the trouble.
     if (c.confirm ? c.confirm.mark === c.mark && c.confirm.plane === c.plane.name : why !== "swap") continue;
     const was: Was = { at, plane: before ?? c.confirm?.plane ?? "", why, loaded: row.state === "loaded" };
-    const next = ws.data.update<ChairRow>("chair", row.id, { state: "planned", confirm: null, was, ticks: [], marks: { ...c.marks, loaded: undefined, told: undefined } });
+    const set = { state: "planned" as const, confirm: null, was, ticks: [], marks: { ...c.marks, loaded: undefined, told: undefined } }, next = ws.data.update<ChairRow>("chair", row.id, set);
     const o = openChair(ws.data, next); hit.push(o);
-    ws.record("plan.withdrawn", `${row.tag}: ${headline(o.sheet, o.fit, o.station.units)}`);
+    ws.record("plan.withdrawn", `${row.tag}: ${headline(o.sheet, o.fit, o.station.units)}`, replaced(c, set));
   }
   if (hit.length) await tell(ws, hit, why, before);
   return hit;

@@ -26,6 +26,13 @@ A power chair is planned for a 737. An hour before departure the airline sends a
 - To work out weight and balance, floor loads or tie-down.
 - To copy a paid dangerous goods book. It shows the public rule with a link and says that the airline's own procedure comes first.
 
+## Finished records
+- Only an owner can delete a chair, a handling sheet or a plane that somebody checked, or a flight that a chair went on or was left behind from. The refusal names the owners.
+- A chair's record is closed when the chair is back with the passenger, or when the notice after mishandling was given. A step can't be taken back until somebody opens the record again.
+- A step that is taken back stays in the chair's history with its words, its name and its time. So does a plan that a swap took back, and a passenger's answer that was cleared.
+- A handling sheet or a door list that was checked and then changed keeps the checked version on its page.
+- Anyone at the station can still correct a step, a sheet nobody checked, or a flight with no chairs.
+
 ## Acceptance criteria
 1. A new user goes from sign-up to a chair that is loaded, unloaded and handed back, with no help, on a laptop and at 360 px.
 2. A changed plane takes back every plan on that flight, tells the station, and turns the loader's card red. A plan can't be loaded until a person confirms the new one.

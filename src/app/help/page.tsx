@@ -17,6 +17,7 @@ export default function Page() {
             <h3>It doesn&apos;t fit at all</h3><p>The chair&apos;s page lists the other flights on the route that take it. In the United States the airline must also offer the passenger another flight at no extra cost, where one has room.</p></section>
           <section id="ramp"><h2>On the ramp</h2>
             <h3>How do I open the card?</h3><p>Point your phone&apos;s camera at the square on the tag. There is nothing to install.</p>
+            <h3>I marked the wrong step</h3><p>Open the chair and take back the last step. If the chair is already back with the passenger, or the notice after mishandling was given, open the record again first. The history keeps what stood there, with the name and the time.</p>
             <h3>The card turned red</h3><p>The plan was taken back, most often because the plane changed. Wait, or call the desk. If the chair is already on board the wrong plane, the card says so.</p>
             <h3>There is no signal under the wing</h3><p>Open the card before you walk out. The open page keeps showing the steps and your ticks. The last button needs a signal.</p></section>
           <section id="battery"><h2>Batteries</h2>

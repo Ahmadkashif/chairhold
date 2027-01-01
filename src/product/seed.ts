@@ -6,11 +6,11 @@ import type { Sheet } from "../engine/types.ts";
 import { record } from "../server/audit.ts";
 import { saveFile } from "../server/files.ts";
 import type { Scoped } from "../server/scoped.ts";
+import { today } from "../server/zone.ts";
 import { type ChairRow, type FlightRow, openChair, type PlaneRow, type Photo, type SheetRow } from "./book.ts";
 import { changePlane, type Desk } from "./flights.ts";
 import { act } from "./moves.ts";
 
-const day = (n: number) => new Date(Date.now() + n * 86400_000).toISOString().slice(0, 10);
 const real = (key: string, more: Partial<Sheet> = {}): Sheet => ({ ...chairs.find((c) => c.key === key)!.sheet, ...more });
 const made = (name: string, more: Partial<Sheet>): Sheet => ({ name, kind: "manual", kg: 12, battery: "none", wh: null, packs: 1, code: "", turn: "side", turnBy: "Owner, at check-in", off: "", hold: "Hold it by the frame, never by the wheels or the footrest.", shapes: [{ name: "As ridden", size: { l: 860, w: 620, h: 780 }, steps: [] }], from: "Made-up sample", link: "", ...more });
 
@@ -22,6 +22,7 @@ export const sampleChairs = {
 
 /** Fills a sample workspace. Used by "try it with sample data" and by `npm run seed`. Every person, booking and flight is made up. */
 export async function seedSample({ id, data }: { id: string; data: Scoped }) {
+  const first = Date.parse(today({ id })), day = (n: number) => new Date(first + n * 86400_000).toISOString().slice(0, 10);
   const now = Date.now(), at = (hours: number) => new Date(now + hours * 3600_000).toISOString();
   const desk = (name: string): Desk & { name: string } => ({ id, data, name, record: (a, ...rest) => record({ workspaceId: id, userId: null, userName: name }, a, ...rest) });
   const dana = desk("Dana, passenger desk"), sam = desk("Sam, ramp lead");

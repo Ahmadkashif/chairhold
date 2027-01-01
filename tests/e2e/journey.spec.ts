@@ -4,7 +4,7 @@ import { checkPage as check, lastMail, linkIn, newEmail, openMenu, password, qui
 
 /** Next.js swaps the title element while a page refreshes, so wait for the title to be back. */
 const checkPage = async (page: Page) => { await expect(page).toHaveTitle(page.url().includes("/s/") ? "For this flight" : page.url().endsWith("/no-such-page") ? "Page not found" : /Chairhold/); await check(page); };
-const today = new Date().toISOString().slice(0, 10);
+const today = new Date().toLocaleDateString("en-CA"); // the day where the browser is
 const list = (plane: string, tail: string) => `flight,date,from,to,departs,aircraft,tail\nZZ 412,${today},PIT,ORD,23:35,${plane},${tail}\nZZ 418,${today},PIT,ORD,23:50,B738,N902ZZ`;
 const heading = (page: Page, name: string | RegExp) => page.getByRole("heading", { level: 1, name });
 async function paste(page: Page, text: string) { await page.goto("/app/flights"); await page.getByLabel("Paste the list").fill(text); await page.getByRole("button", { name: "Read the list" }).click(); }
@@ -135,7 +135,7 @@ test("from sign-up to a chair that comes back, with a swap on the way, then invi
   await theirs.getByRole("button", { name: "Create account and join" }).click();
   await expect(heading(theirs, "Today")).toBeVisible(); await expect(theirs.getByText("ZZ 412")).toBeVisible();
   await theirs.goto("/app/settings");
-  await expect(theirs.getByText("Only an owner can change these settings.")).toBeVisible();
+  await expect(theirs.getByText("Only an owner can change these settings.")).toBeVisible(); await expect(theirs.getByText("An owner can change it.")).toBeVisible();
   await expect(theirs.getByRole("button", { name: "Delete station" })).toHaveCount(0);
   await other.close();
 
@@ -154,7 +154,9 @@ test("from sign-up to a chair that comes back, with a swap on the way, then invi
   await signIn(page, email, "a brand new password");
   await expect(page.getByText("Back with the passenger")).toBeVisible();
   await page.goto("/app/history"); await expect(page.getByText("Plan taken back").first()).toBeVisible();
-  await page.goto("/app/settings");
+  // The zone came from the browser when the workspace was made.
+  await page.goto("/app/settings"); const zone = page.getByRole("combobox", { name: "Time zone" }); await expect(zone).toHaveValue(await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone));
+  await zone.selectOption("America/Los_Angeles"); await page.getByRole("button", { name: "Save time zone" }).click(); await expect(page.getByText("Saved.")).toBeVisible(); await page.reload(); await expect(zone).toHaveValue("America/Los_Angeles");
   const zip = page.waitForEvent("download");
   await page.getByRole("link", { name: "Download everything" }).click();
   expect((await zip).suggestedFilename()).toMatch(/\.zip$/);

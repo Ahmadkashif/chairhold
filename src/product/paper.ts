@@ -11,8 +11,8 @@ export function squares(text: string): { n: number; dark: (x: number, y: number)
 }
 
 /** The tag that rides on the chair. The square opens the loader's card at both ends of the flight. */
-export async function tagPdf(c: Open, url: string) {
-  const u = c.station.units, p = await pages(`Chair tag ${c.row.tag}`, "en", `${c.row.tag}. Printed ${when(new Date().toISOString())}. The card behind the square is newer than this paper.`), page = p.page();
+export async function tagPdf(ws: { id: string }, c: Open, url: string) {
+  const u = c.station.units, p = await pages(`Chair tag ${c.row.tag}`, "en", `${c.row.tag}. Printed ${when(ws, new Date().toISOString())}. The card behind the square is newer than this paper.`), page = p.page();
   p.text(c.row.tag, { size: 44, f: p.bold, gap: 0 });
   p.text(flightLine(c), { size: 15, f: p.bold, gap: 10 });
   const q = squares(url), size = 190, s = size / q.n, left = 612 - 46 - size, top = 792 - 40;
@@ -27,14 +27,14 @@ export async function tagPdf(c: Open, url: string) {
     p.fields([["How it travels", wayName(plan)], ["Door", plan.door], ["Shape", `${b.name}, ${chairSize(b.size.h, u)} high`]]);
     p.heading(`Before it goes in (${c.confirm!.plane})`); [...k.before, ...k.apart, ...k.load].forEach((x, i) => p.text(`${i + 1}. ${x.do}${x.tool ? ` Tool: ${x.tool}.` : ""}${x.bag ? ` Bag and tag: ${x.bag}.` : ""}`, { size: 11 }));
     p.heading("When it comes off"); k.back.forEach((x, i) => p.text(`${i + 1}. ${x.do}${x.bag ? ` ${x.bag}.` : ""}`, { size: 11 }));
-    p.text(`Plan confirmed by ${c.confirm!.by}, ${when(c.confirm!.at)}.`, { size: 9 });
+    p.text(`Plan confirmed by ${c.confirm!.by}, ${when(ws, c.confirm!.at)}.`, { size: 9 });
   } else p.text("No plan is confirmed yet. Don't load this chair until the card says you can.", { size: 13, f: p.bold });
   return p.save();
 }
 
 const care = "14 CFR part 382";
 /** What the airline hands the passenger. The airline's own words for how to reach its complaints official come from the settings. */
-export async function noticePdf(c: Open, kind: "check-in" | "claim") {
+export async function noticePdf(ws: { id: string }, c: Open, kind: "check-in" | "claim") {
   const st = c.station, who = st.airline || "The airline", p = await pages(kind === "claim" ? "What happens now with your chair" : "Your rights when you check your chair", "en", `${flightLine(c)}, tag ${c.row.tag}.`);
   p.text(who, { size: 11 }); p.text(kind === "claim" ? "What happens now with your chair" : "Your rights when you check your chair", { size: 19, f: p.bold, gap: 8 });
   p.fields([["Tag", c.row.tag], ["Flight", flightLine(c)], ["Chair", c.sheet.name]], [1, 2.4, 1.8]);
@@ -42,7 +42,7 @@ export async function noticePdf(c: Open, kind: "check-in" | "claim") {
   const cro = st.cro || "Ask any member of staff to call the Complaints Resolution Official.", claim = st.claim || "Ask any member of staff how to file a claim.";
   if (kind === "claim") {
     const h = c.marks.harm!;
-    p.text(`We have to tell you that your chair ${h.kind === "damaged" ? "did not come back in the condition you gave it to us" : h.kind === "late" ? "did not arrive with you" : "has not been found"}. We wrote down on ${when(h.at)}: ${h.what}`, { size: 12, gap: 8 });
+    p.text(`We have to tell you that your chair ${h.kind === "damaged" ? "did not come back in the condition you gave it to us" : h.kind === "late" ? "did not arrive with you" : "has not been found"}. We wrote down on ${when(ws, h.at)}: ${h.what}`, { size: 12, gap: 8 });
     p.heading("You have the right to"); ["File a claim with us.", "Get a loaner chair from us, fitted to your needs as far as possible, while yours is away.", "Choose who repairs or replaces your chair.", "Speak to a Complaints Resolution Official, a person trained in these rules."].forEach((t, i) => p.text(`${i + 1}. ${t}`, { size: 12 }));
     if (h.kind !== "damaged") p.text("We bring a late chair to your final airport, or to a place you choose such as your home or hotel, within 24 hours of your arrival. On an international flight longer than 12 hours it is within 30 hours.", { size: 12, gap: 8 });
   } else {
@@ -56,16 +56,16 @@ export async function noticePdf(c: Open, kind: "check-in" | "claim") {
 }
 
 /** Everything written down about one chair on one flight. */
-export async function recordPdf(c: Open, lines: { at: string; who: string; what: string }[]) {
-  const u = c.station.units, m = c.marks, p = await pages(`Record of chair ${c.row.tag}`, "en", `Chair ${c.row.tag}. Printed ${when(new Date().toISOString())}.`);
+export async function recordPdf(ws: { id: string }, c: Open, lines: { at: string; who: string; what: string }[]) {
+  const u = c.station.units, m = c.marks, p = await pages(`Record of chair ${c.row.tag}`, "en", `Chair ${c.row.tag}. Printed ${when(ws, new Date().toISOString())}.`);
   p.text(`Record of chair ${c.row.tag}`, { size: 19, f: p.bold, gap: 6 });
   p.fields([["Flight", flightLine(c)], ["Plane", `${c.plane.name} ${c.flight.tail}`.trim()]]); p.fields([["Chair", c.sheet.name], ["Weight", both(c.sheet.kg)], ["Battery", batteryName[c.sheet.battery]]]);
-  if (c.confirm) { const s = c.sheet.shapes[c.confirm.plan.shape]; p.fields([["Plan", `${s.name}. ${wayName(c.confirm.plan)}, ${c.confirm.plan.door.toLowerCase()}. ${chairSize(c.confirm.plan.high, u)} high.`], ["Confirmed", `${c.confirm.by}, ${when(c.confirm.at)}`]], [2, 1]); }
+  if (c.confirm) { const s = c.sheet.shapes[c.confirm.plan.shape]; p.fields([["Plan", `${s.name}. ${wayName(c.confirm.plan)}, ${c.confirm.plan.door.toLowerCase()}. ${chairSize(c.confirm.plan.high, u)} high.`], ["Confirmed", `${c.confirm.by}, ${when(ws, c.confirm.at)}`]], [2, 1]); }
   p.heading("Steps with the passenger and the chair");
   const step: [string, { at: string; by: string } | undefined][] = [["Written notice of rights given", m.notice], ["Loaded", m.loaded], ["Did not go", m.left], ["Passenger told before the door closed", m.told], ["Another flight offered", m.offered], ["Unloaded", m.unloaded], ["Passenger told it was off the plane", m.offTold], ["Back with the passenger", m.back], ["Notice after mishandling given", m.claim]];
-  p.table(["Step", "When", "Who"], [250, 140, 130], step.map(([a, b]) => [a, b ? when(b.at) : "Not on record", b?.by ?? ""]));
-  if (m.left) p.text(`Why it did not go: ${m.left.why}`); if (m.harm) p.text(`What went wrong (${m.harm.kind}), written by ${m.harm.by} on ${when(m.harm.at)}: ${m.harm.what}`, { f: p.bold });
+  p.table(["Step", "When", "Who"], [250, 140, 130], step.map(([a, b]) => [a, b ? when(ws, b.at) : "Not on record", b?.by ?? ""]));
+  if (m.left) p.text(`Why it did not go: ${m.left.why}`); if (m.harm) p.text(`What went wrong (${m.harm.kind}), written by ${m.harm.by} on ${when(ws, m.harm.at)}: ${m.harm.what}`, { f: p.bold });
   if (c.row.note) { p.heading("The owner's directions"); p.text(c.row.note); }
-  p.heading("History"); p.table(["When", "Who", "What"], [120, 120, 280], lines.map((l) => [when(l.at), l.who, l.what]), { size: 8.5 });
+  p.heading("History"); p.table(["When", "Who", "What"], [120, 120, 280], lines.map((l) => [when(ws, l.at), l.who, l.what]), { size: 8.5 });
   return p.save();
 }

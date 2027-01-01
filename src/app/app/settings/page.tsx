@@ -8,6 +8,9 @@ import { standing, usage } from "@/server/plans";
 import { stationOf } from "@/product/book";
 import { KeyBox, StationForm } from "@/client/desk";
 import { workspacesOf } from "@/server/workspace";
+import { dayOf } from "@/server/zone";
+import { Zone } from "./zone";
+import { when } from "@/product/lines";
 
 export const metadata: Metadata = { title: "Station" };
 
@@ -24,6 +27,7 @@ export default async function Page({ searchParams }: PageProps<"/app/settings">)
   const others = workspacesOf(ws.userId).filter((w) => w.id !== ws.id);
   const st = stationOf(ws.data), saved = (await searchParams).saved === "1", form = <>{saved && <p role="status" data-part="note">Saved.</p>}<StationForm s={{ units: st.units, spare: st.spare, airline: st.airline, cro: st.cro, claim: st.claim, mail: st.mail }} /></>;
   if (ws.sample) return <><h1>Station</h1><section className="box" aria-labelledby="how"><h2 id="how">How this station works</h2>{form}</section>
+    <Zone ws={ws} />
     <section aria-labelledby="pe"><h2 id="pe">People</h2><ul className="plainlist"><li><span><b>Sample Owner</b>, owner</span></li></ul><p>In your own station you invite people, choose a plan and download everything here. <a href="/sign-up">Create an account</a></p></section>
     <section aria-labelledby="us"><h2 id="us">Used this month</h2><ul>{usage(ws.id).map((u) => <li key={u.name}>{used[u.name] ?? u.name}: {Math.ceil(u.used)} of {u.max}</li>)}</ul></section></>;
   return (
@@ -33,7 +37,9 @@ export default async function Page({ searchParams }: PageProps<"/app/settings">)
       {others.length > 0 && <section aria-labelledby="sw"><h2 id="sw">Your other stations</h2><ul>{others.map((w) => <li key={w.id}>{w.name} <Do path="/api/auth/organization/set-active" body={{ organizationId: w.id }} then="/app">Open</Do></li>)}</ul></section>}
 
       <section className="box" aria-labelledby="how"><h2 id="how">How this station works</h2>{owner ? form : <p>{st.units === "in" ? "Inches and pounds" : "Centimetres and kilograms"}. Only an owner can change these settings.</p>}</section>
-      {owner && <section aria-labelledby="feed"><h2 id="feed">Flights from your own system</h2><KeyBox on={!!st.feed_hash} at={st.feed_at} address={env.appUrl} /></section>}
+      {owner && <section aria-labelledby="feed"><h2 id="feed">Flights from your own system</h2><KeyBox on={!!st.feed_hash} at={st.feed_at && when(ws, st.feed_at)} address={env.appUrl} /></section>}
+
+      <Zone ws={ws} />
 
       <section aria-labelledby="people">
         <h2 id="people">People</h2>
@@ -54,7 +60,7 @@ export default async function Page({ searchParams }: PageProps<"/app/settings">)
 
       <section aria-labelledby="plan">
         <h2 id="plan">Plan</h2>
-        <p>{s.plan.name}{s.state === "trial" && s.billing && ` until ${s.trialEndsAt.slice(0, 10)}`}{s.state === "ended" && ", ended"}</p>
+        <p>{s.plan.name}{s.state === "trial" && s.billing && ` until ${dayOf(ws, s.trialEndsAt)}`}{s.state === "ended" && ", ended"}</p>
         <ul>{usage(ws.id).map((u) => <li key={u.name}>{used[u.name] ?? u.name}: {Math.ceil(u.used)} of {u.max}</li>)}</ul>
         {!s.billing && <p>The free trial has no end date for now.</p>}
         {owner && s.billing && (s.state === "paid"

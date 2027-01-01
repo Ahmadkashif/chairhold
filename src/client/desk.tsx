@@ -71,7 +71,7 @@ export function StationForm({ s }: { s: { units: Units; spare: number; airline: 
 export function KeyBox({ on, at, address }: { on: boolean; at: string | null; address: string }) {
   const [key, setKey] = useState(""), [say, setSay] = useState("");
   const go = async (x: boolean) => { setSay(""); try { const r = await send<{ key: string | null }>("/api/feed/key", { on: x }); if (r.key) setKey(r.key); else again(); } catch (e) { setSay((e as Error).message); } };
-  return <div>{key ? <p className="note">Copy this key now. We don&apos;t show it again.<br /><code>{key}</code></p> : <p>{on ? `A key is in use. ${at ? `Last flights ${at.slice(0, 16).replace("T", " ")} UTC.` : "Nothing has been sent yet."}` : "Your flight system can send the day's flights here. A changed plane is then found without anyone typing."}</p>}
+  return <div>{key ? <p className="note">Copy this key now. We don&apos;t show it again.<br /><code>{key}</code></p> : <p>{on ? `A key is in use. ${at ? `Last flights ${at}.` : "Nothing has been sent yet."}` : "Your flight system can send the day's flights here. A changed plane is then found without anyone typing."}</p>}
     <p className="acts"><button type="button" className="quiet" onClick={() => go(true)}>{on || key ? "Replace the key" : "Make a key"}</button>{(on || key) && <button type="button" className="quiet" onClick={() => go(false)}>Switch the feed off</button>}</p><p role="alert">{say}</p>
     <details><summary>What to send</summary><pre tabIndex={0}>{`POST ${address}/api/feed\nAuthorization: Bearer ch_...\nContent-Type: application/json\n\n{"flights":[{"number":"ZZ 412","day":"2027-02-03",\n  "from":"PIT","to":"ORD","departs":"14:35",\n  "aircraft":"E75L","tail":"N175ZZ"}]}`}</pre></details></div>;
 }

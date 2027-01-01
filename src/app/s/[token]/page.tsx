@@ -6,7 +6,7 @@ import { quiet } from "@/client/quiet";
 import { batteryName, both, chairSize, headline, wayName } from "@/engine/say";
 import type { Sheet } from "@/engine/types";
 import { type AskRow, card, type ChairRow, openChair, stationOf } from "@/product/book";
-import { flightLine } from "@/product/lines";
+import { clock, flightLine } from "@/product/lines";
 import { Chair } from "@/product/pic";
 import { addressOf } from "@/server/api";
 import { pageShare } from "@/server/page";
@@ -21,7 +21,7 @@ export default async function Page({ params }: PageProps<"/s/[token]">) {
   try { v = openShare<ChairRow>(token, "chair", addressOf(await headers())); } catch { /* it may be a passenger's link */ }
   if (!v) return <Ask token={token} />;
   const data = scoped(v.workspaceId), c = openChair(data, v.row), photos = c.photos.filter((p) => data.find("file", p.id)), { sheet, marks, station: { units: u } } = c, path = `/api/shared/${token}`, st = v.row.state, plan = c.confirm?.plan, k = plan ? card(sheet, plan) : null, wait = st === "planned" || (!!c.flight.off && st === "ready");
-  const top = c.flight.off && (st === "ready" || st === "planned") ? ["stop", "Do not load", "This flight is cancelled."] : wait ? ["stop", c.was?.loaded ? "Take it off the other plane" : "Wait. Do not load", c.was?.why === "swap" ? `The plane changed to ${c.plane.name}. The new plan is not confirmed yet.` : "Nobody has confirmed a plan yet."] : st === "ready" ? ["go", "Ready to load", c.confirm!.plane] : st === "loaded" ? ["go", "On board", `Since ${marks.loaded!.at.slice(11, 16)} UTC, ${marks.loaded!.by}`] : marks.harm ? ["stop", { damaged: "Damaged", late: "Late", lost: "Not found" }[marks.harm.kind], `Written down by ${marks.harm.by}. The passenger desk knows.`] : st === "unloaded" ? ["go", "Off the plane", "Take it to the passenger now."] : st === "left" ? ["stop", "Not going", marks.left!.why] : ["done", "Back with the passenger", "Nothing left to do."];
+  const top = c.flight.off && (st === "ready" || st === "planned") ? ["stop", "Do not load", "This flight is cancelled."] : wait ? ["stop", c.was?.loaded ? "Take it off the other plane" : "Wait. Do not load", c.was?.why === "swap" ? `The plane changed to ${c.plane.name}. The new plan is not confirmed yet.` : "Nobody has confirmed a plan yet."] : st === "ready" ? ["go", "Ready to load", c.confirm!.plane] : st === "loaded" ? ["go", "On board", `Since ${clock({ id: v.workspaceId }, marks.loaded!.at)}, ${marks.loaded!.by}`] : marks.harm ? ["stop", { damaged: "Damaged", late: "Late", lost: "Not found" }[marks.harm.kind], `Written down by ${marks.harm.by}. The passenger desk knows.`] : st === "unloaded" ? ["go", "Off the plane", "Take it to the passenger now."] : st === "left" ? ["stop", "Not going", marks.left!.why] : ["done", "Back with the passenger", "Nothing left to do."];
   return (
     <main className="card" id="main"><Fresh />
       <header className={`card-top ${top[0]}`} aria-live="polite"><h1>{top[1]}</h1><p>{top[2]}</p></header>

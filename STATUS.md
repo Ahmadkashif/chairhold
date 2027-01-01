@@ -3,7 +3,7 @@
 Chairhold, first version. Checked December 31, 2026. Port 5214.
 
 ## Tests
-- Unit and API: 186 passed, 12 files, on January 1, 2027.
+- Unit and API: 197 passed, 14 files, on January 1, 2027.
 - Browser: 18 passed, 9 journeys on laptop and phone.
 - `npm audit`: 0 known problems.
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { batteryPlan } from "@/engine/battery";
 import { chairs } from "@/engine/chairs";
 import { planeTypes, typeFrom } from "@/engine/doors";
-import { asks, fit, mark, turned } from "@/engine/fit";
+import { asks, fit, judge, mark, turned } from "@/engine/fit";
 import { goodGtin, readLabel } from "@/engine/label";
 import { chairSize, doorSize, headline, stopText, weight } from "@/engine/say";
 import { batteries, type Door, kinds, type Sheet, type Size, turns } from "@/engine/types";
@@ -127,19 +127,19 @@ describe("batteries", () => {
 });
 
 describe("questions before a person may confirm", () => {
-  const f = (s: Sheet) => fit(s, [door(900, 1200)]);
-  it("asks nothing when all is known", () => { const s = sheet({ l: 900, w: 600, h: 700 }); expect(asks(s, f(s), "Dana")).toEqual([]); });
+  const f = (s: Sheet) => judge(s, [door(900, 1200, { kg: 300 })]);
+  it("asks nothing when all is known", () => { const s = sheet({ l: 900, w: 600, h: 700 }); expect(asks(s, f(s), "Dana", "in")).toEqual([]); });
   it("asks for each thing that is missing", () => {
-    const s = sheet({ l: 700, w: 600, h: 890 }, { kg: null, battery: "ask" }); expect(asks(s, f(s), null).map((x) => x.key)).toEqual(["doors", "kg", "battery", "tape"]);
-    const t = sheet({ l: 700, w: 600, h: 1000 }, { turn: "back", battery: "lithium-out" }); expect(asks(t, f(t), "Dana").map((x) => x.key)).toEqual(["wh", "turn"]);
+    const s = sheet({ l: 700, w: 600, h: 890 }, { kg: null, battery: "ask" }); expect(asks(s, f(s), null, "in").map((x) => x.key)).toEqual(["doors", "kg", "battery", "tape"]);
+    const t = sheet({ l: 700, w: 600, h: 1000 }, { turn: "back", battery: "lithium-out" }); expect(asks(t, f(t), "Dana", "in").map((x) => x.key)).toEqual(["wh", "turn"]);
   });
 });
 
 describe("words and figures", () => {
   it("rounds the chair up and the door down", () => { expect(chairSize(823, "in")).toBe("32.5 in"); expect(doorSize(812, "in")).toBe("31.9 in"); expect(chairSize(823, "cm")).toBe("82.3 cm"); expect(doorSize(840, "cm")).toBe("84 cm"); expect(chairSize(254, "in")).toBe("10 in"); expect(weight(176, "in")).toBe("388 lb"); expect(weight(57.9, "cm")).toBe("57.9 kg"); });
   it("says what stops a chair", () => {
-    const f = fit(m3, planeTypes.find((p) => p.key === "a220")!.doors); expect(stopText(f.nearest!, "cm")).toBe("82.3 cm high, and the forward door is 81.2 cm. Too high by 1.1 cm."); expect(headline(m3, f, "cm")).toMatch(/^Does not fit\. At best/);
-    expect(headline(m3, fit(m3, planeTypes[0].doors), "cm")).toBe("Fits through the forward door: smallest for transport, upright, on its wheels. 6.7 cm to spare over the top.");
+    const f = judge(m3, planeTypes.find((p) => p.key === "a220")!.doors); expect(stopText(f.nearest!, "cm")).toBe("82.3 cm high, and the forward door is 81.2 cm. Too high by 1.1 cm."); expect(headline(m3, f, "cm")).toMatch(/^Does not fit\. At best/);
+    expect(headline(m3, judge(m3, planeTypes[0].doors.map((d) => ({ ...d, kg: 300 }))), "cm")).toBe("Fits through the forward door: smallest for transport, upright, on its wheels. 6.7 cm to spare over the top.");
     for (const [x, words] of [[{ kg: 100 }, "Too heavy"], [{ deep: 100 }, "deep there"], [{ room: 100 }, "inside the hold"]] as const) expect(stopText(fit(m3, [door(900, 1200, x)]).nearest!, "in")).toContain(words);
     expect(stopText(fit(m3, [door(900, 500)]).nearest!, "in")).toContain("Too wide");
   });

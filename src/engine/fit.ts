@@ -1,3 +1,5 @@
+import { doorOdds, exact, type Odd, sheetOdds } from "./odd.ts";
+import { oddText, type Units, weight } from "./say.ts";
 import type { Door, Sheet, Size, Turn } from "./types.ts";
 
 export type Way = "upright" | "back" | "side";
@@ -10,6 +12,10 @@ export type Plan = {
   high: number; across: number; long: number;
   /** Space left over the top, and left in all from side to side. Below zero means it does not go through. */
   over: number; beside: number;
+  /** Space left behind it, when the hold is short. */
+  behind: number | null;
+  /** What was missing, so that the weight could not be compared: the door's limit or the chair's weight. */
+  unweighed: "limit" | "chair" | null;
   batteryOut: boolean;
   verdict: Verdict;
 };
@@ -41,13 +47,13 @@ function look(sheet: Sheet, door: Door, spare: number, ways: Way[]): { plans: Pl
   sheet.shapes.forEach((shape, i) => {
     for (const way of ways) for (const heading of ["straight", "sideways"] as const) {
       const box = turned(shape.size, way), across = heading === "straight" ? box.w : box.l, long = heading === "straight" ? box.l : box.w;
-      const over = door.h - box.h, beside = door.w - across, inside = door.room === null ? Infinity : door.room - box.h, depth = door.deep === null ? Infinity : door.deep - long;
-      const verdict: Verdict = Math.min(over, beside, inside, depth) < 0 ? "no" : Math.min(over, beside / 2, inside) < spare ? "tight" : "fits";
-      const plan: Plan = { door: door.name, shape: i, way, heading, high: box.h, across, long, over: Math.min(over, inside), beside, batteryOut: sheet.battery === "spillable" && way !== "upright", verdict };
+      const over = exact(door.h - box.h), beside = exact(door.w - across), inside = door.room === null ? Infinity : exact(door.room - box.h), depth = door.deep === null ? Infinity : exact(door.deep - long);
+      const verdict: Verdict = Math.min(over, beside, inside, depth) < 0 ? "no" : Math.min(over, beside / 2, inside, depth) < spare ? "tight" : "fits";
+      const plan: Plan = { door: door.name, shape: i, way, heading, high: box.h, across, long, over: exact(Math.min(over, inside)), beside: exact(beside), behind: door.deep === null ? null : exact(depth), unweighed: sheet.kg === null ? "chair" : door.kg === null ? "limit" : null, batteryOut: sheet.battery === "spillable" && way !== "upright", verdict };
       const heavy = door.kg !== null && sheet.kg !== null && sheet.kg > door.kg;
       if (verdict !== "no" && !heavy) { plans.push(plan); continue; }
       const worst = ([["high", over], ["wide", beside], ["room", inside], ["deep", depth]] as const).reduce((a, b) => (b[1] < a[1] ? b : a));
-      stops.push(worst[1] < 0 ? { door: door.name, why: worst[0], short: Math.round(-worst[1]), plan } : { door: door.name, why: "heavy", short: Math.ceil(sheet.kg! - door.kg!), plan });
+      stops.push(worst[1] < 0 ? { door: door.name, why: worst[0], short: -worst[1], plan } : { door: door.name, why: "heavy", short: Math.ceil(sheet.kg! - door.kg!), plan });
     }
   });
   return { plans, stops };
@@ -77,17 +83,27 @@ export function fit(sheet: Sheet, doors: Door[], spare = SPARE): Fit {
   return { verdict: plan?.verdict ?? "no", plan, doors: each, nearest: plan ? null : near(stops), ifTurned: more };
 }
 
+export type Judged = Fit & { odd: Odd[] };
+/** The answer for a real chair and plane. A size that no chair or door has is a question first, and no "Fits" comes before somebody settled it. */
+export function judge(sheet: Sheet, doors: Door[], spare = SPARE): Judged {
+  const odd = [...sheetOdds(sheet), ...doors.flatMap(doorOdds)];
+  if (!odd.length) return { ...fit(sheet, doors, spare), odd };
+  return { verdict: "no", plan: null, doors: doors.map((d) => ({ door: d.name, plan: null, stop: null })), nearest: null, ifTurned: null, odd };
+}
+
 /** The same chair and plane give the same text. When it differs from what a person confirmed, they have to look again. */
 export const mark = (sheet: Sheet, doors: Door[], spare: number) => JSON.stringify([sheet.kg, sheet.battery, sheet.wh, sheet.packs, sheet.turn, sheet.shapes.map((s) => [s.size.l, s.size.w, s.size.h, s.steps.map((x) => [x.do, x.tool, x.bag])]), sheet.off, sheet.hold, doors.map((d) => [d.name, d.w, d.h, d.kg, d.deep, d.room]), spare]);
 
 /** What still has to be found out before a person may confirm. */
-export function asks(sheet: Sheet, f: Fit, doorsBy: string | null): { key: "doors" | "kg" | "battery" | "wh" | "turn" | "tape"; say: string }[] {
+export function asks(sheet: Sheet, f: Judged, doorsBy: string | null, u: Units): { key: "size" | "weight" | "doors" | "kg" | "battery" | "wh" | "turn" | "tape"; say: string }[] {
   const out: ReturnType<typeof asks> = [], p = f.plan;
+  if (f.odd.length) out.push({ key: "size", say: oddText(f.odd[0], u) });
   if (!doorsBy) out.push({ key: "doors", say: "Nobody here has checked this plane's door sizes yet." });
   if (sheet.kg === null) out.push({ key: "kg", say: "Weigh the chair, or find the weight on its label." });
   if (sheet.battery === "ask") out.push({ key: "battery", say: "Ask what kind of battery it has." });
   if (sheet.battery === "lithium-out" && sheet.wh === null) out.push({ key: "wh", say: "Read the watt-hours (Wh) on the battery." });
   if (p && p.way !== "upright" && !sheet.turnBy.trim()) out.push({ key: "turn", say: "Write down who said this chair may be tipped." });
+  if (p?.unweighed === "limit") out.push({ key: "weight", say: `The ${weight(sheet.kg!, u)} of this chair was not compared: no limit is stored for the ${p.door.toLowerCase()}.` });
   if (p?.verdict === "tight") out.push({ key: "tape", say: "It is tight. Put a tape on the chair and on the door, then confirm." });
   return out;
 }

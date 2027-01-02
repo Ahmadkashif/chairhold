@@ -3,7 +3,7 @@ import { Chair } from "./pic.tsx";
 import type { Plan } from "../engine/fit.ts";
 
 const m3 = chairs.find((c) => c.key === "m3")!.sheet;
-const plan: Plan = { door: "Forward door", shape: 1, way: "upright", heading: "sideways", high: 823, across: 855, long: 790, over: 66, beside: 364, batteryOut: false, verdict: "fits" };
+const plan: Plan = { door: "Forward door", shape: 1, way: "upright", heading: "sideways", high: 823, across: 855, long: 790, over: 66, beside: 364, batteryOut: false, behind: null, unweighed: null, verdict: "fits" };
 /** The message the whole station gets. */
 export const MailPic = () => (
   <figure className="mail"><p className="mail-top"><strong>ZZ 412 has a new plane, Embraer 175: confirm the loading again</strong><span>13:06, to everyone at the station</span></p>

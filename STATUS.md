@@ -1,10 +1,10 @@
 # Status
 
-Chairhold, first version. Checked December 31, 2026. Port 5214.
+Chairhold, first version. Checked January 2, 2027. Port 5214.
 
 ## Tests
-- Unit and API: 205 passed, 15 files, on January 1, 2027.
-- Browser: 18 passed, 9 journeys on laptop and phone.
+- Unit and API: 234 passed, 17 files.
+- Browser: 20 passed, 10 journeys on laptop and phone.
 - `npm audit`: 0 known problems.
 
 ## Acceptance criteria
@@ -13,7 +13,7 @@ Chairhold, first version. Checked December 31, 2026. Port 5214.
 | 1 | Sign-up to a chair handed back, without help | Met | `tests/e2e/journey.spec.ts`, laptop and 360 px |
 | 2 | A swap takes back the plan, tells the station, turns the card red | Met | Browser journey, with the message read from the outbox |
 | 3 | The fit is right for every chair and plane | Met for published sizes | `tests/unit/fit.test.ts`, with a second method on 4,000 random boxes |
-| 4 | Less than the station's own space is "tight" and has to be taped | Met | `fit.test.ts`, API tests |
+| 4 | Less than the station's own space is "tight" and has to be taped, in length too | Met | `fit.test.ts`, `odd.test.ts`, API tests |
 | 5 | Tipping only with the owner's or maker's word, never with a battery that can spill | Met | `fit.test.ts`, browser test with a passenger's answer |
 | 6 | Steps for every kind of battery, with the public rule | Met | Unit tests, one for each kind |
 | 7 | Every plane type answers and shows its source | Met | `fit.test.ts`, Planes page |
@@ -25,6 +25,8 @@ Chairhold, first version. Checked December 31, 2026. Port 5214.
 | 13 | Isolation for every address with an id | Met | `tests/api/isolation.test.ts` |
 | 14 | The count beside the simple way, and its limits | Met | `npm run measure`, `README.md`, the method page |
 | 15 | axe WCAG 2.1 AA at 360 and 1280 px, no outside key | Met | Browser tests visit every page. All tests run without keys |
+| 16 | Sizes that no chair or door has are asked about before any plan, in every form | Met | `tests/unit/odd.test.ts`, `tests/api/odd.test.ts`, browser journey on the passenger's page, the chair form and the plane form |
+| 17 | A plan says when weight was not compared, and confirming it needs a tick | Met | `odd.test.ts`, browser journey |
 
 ## Check before launch
 - **A ramp lead and a wheelchair user** go through the card beside a real chair and a real door.
@@ -32,6 +34,8 @@ Chairhold, first version. Checked December 31, 2026. Port 5214.
 - **The door figures.** They come from public papers, and for seven planes two papers disagree. The app makes each station check its own.
 
 ## Not proven
+- A weight typed in the wrong unit is noticed only when no chair of that kind weighs that much. 176 kg typed as 176 lb is not.
+- Chairs saved before January 2, 2027 keep sizes rounded to a whole millimeter until someone types them again.
 - No chair was loaded with it. The count is a sum from published sizes.
 - Real labels were not tested. We made up 40.
 - Doors only. A turn inside the hold, a sloping wall or bags in the way are not in the sum, unless the station types a lower height for the hold.

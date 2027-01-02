@@ -27,7 +27,7 @@ export async function tagPdf(ws: { id: string }, c: Open, url: string) {
     p.fields([["How it travels", wayName(plan)], ["Door", plan.door], ["Shape", `${b.name}, ${chairSize(b.size.h, u)} high`]]);
     p.heading(`Before it goes in (${c.confirm!.plane})`); [...k.before, ...k.apart, ...k.load].forEach((x, i) => p.text(`${i + 1}. ${x.do}${x.tool ? ` Tool: ${x.tool}.` : ""}${x.bag ? ` Bag and tag: ${x.bag}.` : ""}`, { size: 11 }));
     p.heading("When it comes off"); k.back.forEach((x, i) => p.text(`${i + 1}. ${x.do}${x.bag ? ` ${x.bag}.` : ""}`, { size: 11 }));
-    p.text(`Plan confirmed by ${c.confirm!.by}, ${when(ws, c.confirm!.at)}.`, { size: 9 });
+    p.text(`Plan confirmed by ${c.confirm!.by}, ${when(ws, c.confirm!.at)}.${plan.unweighed ? " No weight limit is stored for this door. They looked it up themselves." : ""}`, { size: 9 });
   } else p.text("No plan is confirmed yet. Don't load this chair until the card says you can.", { size: 13, f: p.bold });
   return p.save();
 }
@@ -60,7 +60,7 @@ export async function recordPdf(ws: { id: string }, c: Open, lines: { at: string
   const u = c.station.units, m = c.marks, p = await pages(`Record of chair ${c.row.tag}`, "en", `Chair ${c.row.tag}. Printed ${when(ws, new Date().toISOString())}.`);
   p.text(`Record of chair ${c.row.tag}`, { size: 19, f: p.bold, gap: 6 });
   p.fields([["Flight", flightLine(c)], ["Plane", `${c.plane.name} ${c.flight.tail}`.trim()]]); p.fields([["Chair", c.sheet.name], ["Weight", both(c.sheet.kg)], ["Battery", batteryName[c.sheet.battery]]]);
-  if (c.confirm) { const s = c.sheet.shapes[c.confirm.plan.shape]; p.fields([["Plan", `${s.name}. ${wayName(c.confirm.plan)}, ${c.confirm.plan.door.toLowerCase()}. ${chairSize(c.confirm.plan.high, u)} high.`], ["Confirmed", `${c.confirm.by}, ${when(ws, c.confirm.at)}`]], [2, 1]); }
+  if (c.confirm) { const s = c.sheet.shapes[c.confirm.plan.shape]; p.fields([["Plan", `${s.name}. ${wayName(c.confirm.plan)}, ${c.confirm.plan.door.toLowerCase()}. ${chairSize(c.confirm.plan.high, u)} high.${c.confirm.plan.unweighed ? " No weight limit was stored for this door." : ""}`], ["Confirmed", `${c.confirm.by}, ${when(ws, c.confirm.at)}`]], [2, 1]); }
   p.heading("Steps with the passenger and the chair");
   const step: [string, { at: string; by: string } | undefined][] = [["Written notice of rights given", m.notice], ["Loaded", m.loaded], ["Did not go", m.left], ["Passenger told before the door closed", m.told], ["Another flight offered", m.offered], ["Unloaded", m.unloaded], ["Passenger told it was off the plane", m.offTold], ["Back with the passenger", m.back], ["Notice after mishandling given", m.claim]];
   p.table(["Step", "When", "Who"], [250, 140, 130], step.map(([a, b]) => [a, b ? when(ws, b.at) : "Not on record", b?.by ?? ""]));

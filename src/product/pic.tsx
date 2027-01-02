@@ -3,16 +3,16 @@ import { chairSize, doorSize, type Units } from "../engine/say.ts";
 import type { Door, Sheet } from "../engine/types.ts";
 
 /* Chairs and doors drawn to scale. One unit is one millimetre. */
-const tyre = "#071a21", metal = "#e6ecee", dark = "#7f9299", seat = "#ffcf33", pad = "#d9a800";
+const tire = "#071a21", metal = "#e6ecee", dark = "#7f9299", seat = "#ffcf33", pad = "#d9a800";
 const R = (p: { x: number; y: number; w: number; h: number; r?: number; f: string }) => <rect x={p.x} y={p.y} width={Math.max(0, p.w)} height={Math.max(0, p.h)} rx={p.r ?? 0} fill={p.f} />;
-const Wheel = ({ x, y, r, thin }: { x: number; y: number; r: number; thin?: boolean }) => <><circle cx={x} cy={y} r={r - (thin ? 9 : r * 0.15)} fill={thin ? "none" : metal} stroke={thin ? metal : tyre} strokeWidth={thin ? 18 : r * 0.3} />{thin ? <circle cx={x} cy={y} r={r * 0.12} fill={metal} /> : <circle cx={x} cy={y} r={r * 0.22} fill={dark} />}</>;
+const Wheel = ({ x, y, r, thin }: { x: number; y: number; r: number; thin?: boolean }) => <><circle cx={x} cy={y} r={r - (thin ? 9 : r * 0.15)} fill={thin ? "none" : metal} stroke={thin ? metal : tire} strokeWidth={thin ? 18 : r * 0.3} />{thin ? <circle cx={x} cy={y} r={r * 0.12} fill={metal} /> : <circle cx={x} cy={y} r={r * 0.22} fill={dark} />}</>;
 
 type View = { w: number; h: number; kind: Sheet["kind"]; folded: boolean };
 /** Seen from behind: width by height. */
 function Rear({ w, h, kind, folded }: View) {
   const hand = kind.startsWith("manual"), t = w * (hand ? 0.06 : 0.14);
   if (folded) return <>
-    <R x={0} y={h * 0.5} w={t} h={h * 0.5} r={t * 0.35} f={tyre} /><R x={w - t} y={h * 0.5} w={t} h={h * 0.5} r={t * 0.35} f={tyre} />
+    <R x={0} y={h * 0.5} w={t} h={h * 0.5} r={t * 0.35} f={tire} /><R x={w - t} y={h * 0.5} w={t} h={h * 0.5} r={t * 0.35} f={tire} />
     <R x={w * 0.17} y={h * 0.52} w={w * 0.66} h={h * 0.32} r={22} f={dark} /><R x={w * 0.24} y={h * 0.59} w={w * 0.52} h={h * 0.05} r={10} f={metal} /><R x={w * 0.24} y={h * 0.7} w={w * 0.52} h={h * 0.05} r={10} f={metal} />
     <R x={w * 0.05} y={h * 0.2} w={24} h={h * 0.36} r={10} f={metal} /><R x={w * 0.95 - 24} y={h * 0.2} w={24} h={h * 0.36} r={10} f={metal} />
     <path d={`M${w * 0.17} ${h * 0.5}V${h * 0.38}Q${w * 0.17} ${h * 0.31} ${w * 0.27} ${h * 0.31}H${w * 0.73}Q${w * 0.83} ${h * 0.31} ${w * 0.83} ${h * 0.38}V${h * 0.5}Z`} fill={pad} />
@@ -23,10 +23,10 @@ function Rear({ w, h, kind, folded }: View) {
     <R x={w * 0.2} y={0} w={26} h={h * 0.74} f={metal} /><R x={w * 0.8 - 26} y={0} w={26} h={h * 0.74} f={metal} /><R x={w * 0.17} y={h * 0.07} w={w * 0.66} h={h * 0.4} r={24} f={seat} /><R x={w * 0.14} y={h * 0.52} w={w * 0.72} h={h * 0.07} r={16} f={pad} /><R x={w * 0.05} y={h * 0.61} w={w * 0.9} h={24} f={metal} />
   </>;
   if (kind === "scooter") return <>
-    <R x={0} y={h * 0.7} w={t * 1.2} h={h * 0.3} r={18} f={tyre} /><R x={w - t * 1.2} y={h * 0.7} w={t * 1.2} h={h * 0.3} r={18} f={tyre} /><R x={w * 0.08} y={h * 0.62} w={w * 0.84} h={h * 0.2} r={30} f={dark} /><R x={w * 0.44} y={h * 0.44} w={w * 0.12} h={h * 0.2} f={metal} /><R x={w * 0.2} y={h * 0.42} w={w * 0.6} h={h * 0.08} r={20} f={pad} /><R x={w * 0.22} y={h * 0.04} w={w * 0.56} h={h * 0.38} r={40} f={seat} /><R x={w * 0.02} y={0} w={w * 0.96} h={h * 0.03} r={14} f={metal} />
+    <R x={0} y={h * 0.7} w={t * 1.2} h={h * 0.3} r={18} f={tire} /><R x={w - t * 1.2} y={h * 0.7} w={t * 1.2} h={h * 0.3} r={18} f={tire} /><R x={w * 0.08} y={h * 0.62} w={w * 0.84} h={h * 0.2} r={30} f={dark} /><R x={w * 0.44} y={h * 0.44} w={w * 0.12} h={h * 0.2} f={metal} /><R x={w * 0.2} y={h * 0.42} w={w * 0.6} h={h * 0.08} r={20} f={pad} /><R x={w * 0.22} y={h * 0.04} w={w * 0.56} h={h * 0.38} r={40} f={seat} /><R x={w * 0.02} y={0} w={w * 0.96} h={h * 0.03} r={14} f={metal} />
   </>;
   return <>
-    <R x={0} y={h * 0.68} w={t} h={h * 0.32} r={t * 0.35} f={tyre} /><R x={w - t} y={h * 0.68} w={t} h={h * 0.32} r={t * 0.35} f={tyre} />
+    <R x={0} y={h * 0.68} w={t} h={h * 0.32} r={t * 0.35} f={tire} /><R x={w - t} y={h * 0.68} w={t} h={h * 0.32} r={t * 0.35} f={tire} />
     <R x={w * 0.13} y={h * 0.62} w={w * 0.74} h={h * 0.26} r={20} f={dark} /><R x={w * 0.43} y={h * 0.5} w={w * 0.14} h={h * 0.13} f={metal} />
     <R x={w * 0.06} y={h * 0.4} w={w * 0.12} h={h * 0.05} r={14} f={metal} /><R x={w * 0.82} y={h * 0.4} w={w * 0.12} h={h * 0.05} r={14} f={metal} /><R x={w * 0.1} y={h * 0.42} w={20} h={h * 0.12} f={metal} /><R x={w * 0.9 - 20} y={h * 0.42} w={20} h={h * 0.12} f={metal} />
     <R x={w * 0.14} y={h * 0.49} w={w * 0.72} h={h * 0.06} r={20} f={pad} /><R x={w * 0.19} y={h * 0.13} w={w * 0.62} h={h * 0.36} r={46} f={seat} /><R x={w * 0.46} y={h * 0.06} w={w * 0.08} h={h * 0.08} f={metal} /><R x={w * 0.33} y={0} w={w * 0.34} h={h * 0.09} r={26} f={seat} />
@@ -48,7 +48,7 @@ function Side({ w: l, h, kind, folded }: View) {
 function Under({ w, h: l, kind }: View) {
   const t = w * (kind.startsWith("manual") ? 0.06 : 0.14); return <>
     <R x={w * 0.16} y={0} w={w * 0.68} h={l * 0.96} r={40} f={seat} /><R x={w * 0.13} y={l * 0.2} w={w * 0.74} h={l * 0.62} r={26} f={dark} /><R x={w * 0.24} y={l * 0.3} w={w * 0.52} h={l * 0.26} r={16} f={metal} />
-    <R x={0} y={l * 0.12} w={t} h={l * 0.32} r={t * 0.3} f={tyre} /><R x={w - t} y={l * 0.12} w={t} h={l * 0.32} r={t * 0.3} f={tyre} /><R x={w * 0.06} y={l * 0.66} w={t * 0.8} h={l * 0.2} r={t * 0.3} f={tyre} /><R x={w * 0.94 - t * 0.8} y={l * 0.66} w={t * 0.8} h={l * 0.2} r={t * 0.3} f={tyre} /><R x={w * 0.3} y={l * 0.95} w={w * 0.4} h={l * 0.05} r={10} f={metal} />
+    <R x={0} y={l * 0.12} w={t} h={l * 0.32} r={t * 0.3} f={tire} /><R x={w - t} y={l * 0.12} w={t} h={l * 0.32} r={t * 0.3} f={tire} /><R x={w * 0.06} y={l * 0.66} w={t * 0.8} h={l * 0.2} r={t * 0.3} f={tire} /><R x={w * 0.94 - t * 0.8} y={l * 0.66} w={t * 0.8} h={l * 0.2} r={t * 0.3} f={tire} /><R x={w * 0.3} y={l * 0.95} w={w * 0.4} h={l * 0.05} r={10} f={metal} />
   </>;
 }
 /** The face of the chair that meets the door, in a box of the plan's own size. */

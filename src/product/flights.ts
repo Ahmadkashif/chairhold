@@ -48,7 +48,7 @@ export async function settle(ws: Desk, flights: FlightRow[], why: Was["why"], be
 }
 async function tell(ws: Desk, hit: Open[], why: Was["why"], before?: string) {
   const station = stationOf(ws.data); if (!station.mail) return;
-  const f = hit[0].flight, bad = hit.filter((c) => !c.fit.plan).length, u = station.units;
+  const f = hit[0].flight, bad = hit.filter((c) => !c.fit.plan && !c.fit.odd.length).length, u = station.units;
   const subject = why === "swap" ? `${f.number} has a new plane, ${hit[0].plane.name}: ${bad ? `${bad} ${bad === 1 ? "chair does" : "chairs do"} not fit` : "confirm the loading again"}` : `Check ${hit.length === 1 ? `chair ${hit[0].row.tag}` : `${hit.length} chairs`} again`;
   const lines = hit.map((c) => `${c.flight.number}, ${c.flight.day} ${c.flight.departs}, tag ${c.row.tag}, ${c.sheet.name}\n${headline(c.sheet, c.fit, u)}${c.was?.loaded ? "\nIt was already on board the other plane." : ""}\n${env.appUrl}/app/chairs/${c.row.id}`);
   const text = `${why === "swap" ? `The plane changed from ${before} to ${hit[0].plane.name}.` : "Something the loaders rely on has changed."} Earlier plans are taken back until a person confirms them.\n\n${lines.join("\n\n")}\n`;

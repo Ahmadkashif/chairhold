@@ -32,7 +32,7 @@ test("a swap to a plane it can't go on blocks confirming and says by how much", 
   await p.ok("POST", "/api/planes", newPlane());
   const low = (await p.ok("POST", "/api/planes", newPlane({ name: "Low door", doors: [{ name: "Aft door", w: 1200, h: 700, kg: null, deep: null, room: null }] }))).plane as PlaneRow;
   await change(p, f.id, low.id);
-  expect(await err(await p.call("PATCH", `/api/chairs/${c.id}`, { do: "confirm" }))).toEqual([409, expect.stringContaining("does not fit")]);
+  expect(await err(await p.call("PATCH", `/api/chairs/${c.id}`, { do: "confirm", weight: true }))).toEqual([409, expect.stringContaining("does not fit")]);
   expect(lastMail(p.email)!.subject).toContain("1 chair does not fit"); expect(lastMail(p.email)!.body).toContain("Too high by 6 in");
   expect((await move(p, c.id, "offered")).state).toBe("planned"); expect(tiny.name).toContain("Embraer");
 });
@@ -45,8 +45,8 @@ test("mail can be switched off, and a new tail on the same plane changes nothing
 });
 
 test.each(planeTypes.map((t) => [t.name, t.key]))("%s: added, waits for a person, then takes a small chair", async (_, key) => {
-  const p = await signUp(), a = await plane(p, key, false), f = await flight(p, a.id), c = await chair(p, f.id, newSheet({ shapes: [{ name: "As ridden", size: { l: 500, w: 400, h: 400 }, steps: [] }] }));
-  expect(await err(await p.call("PATCH", `/api/chairs/${c.id}`, { do: "confirm" }))).toEqual([409, expect.stringMatching(/door/i)]);
+  const p = await signUp(), a = await plane(p, key, false), f = await flight(p, a.id), c = await chair(p, f.id, newSheet({ shapes: [{ name: "As ridden", size: { l: 700, w: 500, h: 560 }, steps: [] }] }));
+  expect(await err(await p.call("PATCH", `/api/chairs/${c.id}`, { do: "confirm", weight: true }))).toEqual([409, expect.stringMatching(/door/i)]);
   await p.ok("PATCH", `/api/planes/${a.id}`, { do: "confirm" }); expect((await move(p, c.id, "confirm")).state).toBe("ready");
 });
 
@@ -55,13 +55,13 @@ const packs: Record<Battery, [object, number, RegExp][]> = {
   "lithium-out": [[{ wh: 240 }, 200, /^$/], [{ wh: 300 }, 200, /^$/], [{ wh: null }, 409, /watt-hours/], [{ wh: 301 }, 409, /300 Wh/], [{ wh: 160, packs: 2 }, 200, /^$/], [{ wh: 161, packs: 2 }, 409, /160 Wh/], [{ wh: 100, packs: 3 }, 409, /Two batteries/]],
 };
 test.each(batteries.flatMap((b) => packs[b].map((x) => [b, ...x] as const)))("battery %s %j answers %i", async (battery, more, code, say) => {
-  const p = await signUp(), f = await flight(p, (await plane(p)).id), c = await chair(p, f.id, newSheet({ kind: "power", battery, off: "Key out.", ...more })), r = await p.call("PATCH", `/api/chairs/${c.id}`, { do: "confirm" });
+  const p = await signUp(), f = await flight(p, (await plane(p)).id), c = await chair(p, f.id, newSheet({ kind: "power", battery, off: "Key out.", ...more })), r = await p.call("PATCH", `/api/chairs/${c.id}`, { do: "confirm", weight: true });
   expect([r.status, ((await r.json()).error ?? "") as string]).toEqual([code, expect.stringMatching(say)]);
 });
 
 test("a plan waits for the weight, the battery and who allows the chair to be tipped", async () => {
   const p = await signUp(), f = await flight(p, (await plane(p)).id), tall = { name: "As ridden", size: { l: 700, w: 600, h: 1100 }, steps: [] };
-  const c = await chair(p, f.id, newSheet({ kg: null, turn: "back", shapes: [tall] })), stop = async () => (await err(await p.call("PATCH", `/api/chairs/${c.id}`, { do: "confirm" })))[1];
+  const c = await chair(p, f.id, newSheet({ kg: null, turn: "back", shapes: [tall] })), stop = async () => (await err(await p.call("PATCH", `/api/chairs/${c.id}`, { do: "confirm", weight: true })))[1];
   expect(await stop()).toMatch(/weigh/i);
   await move(p, c.id, { do: "sheet", sheet: newSheet({ turn: "back", shapes: [tall] }) }); expect(await stop()).toMatch(/tip|turn/i);
   await move(p, c.id, { do: "sheet", sheet: newSheet({ turn: "back", turnBy: "Owner", shapes: [tall] }) }); expect((await move(p, c.id, "confirm")).state).toBe("ready");
@@ -101,7 +101,7 @@ test("left behind: the reason, the passenger told, another flight, and the plan 
 
 test("a cancelled flight takes no new plan until it is back on", async () => {
   const p = await signUp(), { chair: c, flight: f } = await ready(p); await move(p, c.id, "undo");
-  await p.ok("PATCH", `/api/flights/${f.id}`, { do: "off" }); expect((await err(await p.call("PATCH", `/api/chairs/${c.id}`, { do: "confirm" })))[1]).toContain("cancelled");
+  await p.ok("PATCH", `/api/flights/${f.id}`, { do: "off" }); expect((await err(await p.call("PATCH", `/api/chairs/${c.id}`, { do: "confirm", weight: true })))[1]).toContain("cancelled");
   await p.ok("PATCH", `/api/flights/${f.id}`, { do: "on" }); expect((await move(p, c.id, "confirm")).state).toBe("ready");
   await p.ok("PATCH", `/api/flights/${f.id}`, { do: "time", day: day(2), departs: "09:05" }); expect((await get(p, c.id)).state).toBe("ready");
 });

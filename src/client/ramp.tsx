@@ -27,7 +27,7 @@ export function Ramp() {
       <div className={`ramp-card${f.plan ? "" : " stop"}`} aria-live="polite">
         <p className="ramp-say">{say}</p>
         <p>{f.plan ? `${wayName(plan)}, ${door.name.toLowerCase()}, ${spare(plan, "in")} to spare over the top.` : stopText(f.nearest!, "in")}</p>
-        <p>{both(sheet.kg)}. {sheet.battery === "none" ? "No battery." : sheet.battery === "lithium-out" ? "Battery comes out and flies in the cabin." : `${b.steps.length ? "Sealed battery stays in, switched off." : ""}`}</p>
+        <p>{both(sheet.kg)}, not compared with a door limit here. {sheet.battery === "none" ? "No battery." : sheet.battery === "lithium-out" ? "Battery comes out and flies in the cabin." : `${b.steps.length ? "Sealed battery stays in, switched off." : ""}`}</p>
       </div>
       <div className="ramp-desk">
         <fieldset><legend>{was ? `The plane changed. It was the ${was}` : "Today's plane"}</legend><div className="picks">{planes.map(([k, n]) => <label key={k}><input type="radio" name="plane" checked={p === k} onChange={() => pick(k)} /><span>{n}</span></label>)}</div></fieldset>

@@ -13,6 +13,6 @@ export async function plane(p: Person, key = "737", confirm = true): Promise<Pla
 export const flight = async (p: Person, plane_id: string, x: Record<string, unknown> = {}): Promise<FlightRow> => (await p.ok("POST", "/api/flights", { number: "ZZ 412", day: day(1), origin: "PIT", dest: "ORD", departs: "14:35", plane_id, tail: "", ...x })).flight;
 let n = 0, no = 1000;
 export const chair = async (p: Person, flight_id: string, sheet: Sheet = newSheet(), x: Record<string, unknown> = {}): Promise<ChairRow> => (await p.ok("POST", "/api/chairs", { flight_id, tag: `T-${++n}`, sheet, ...x })).chair;
-export const move = async (p: Person, id: string, body: unknown): Promise<ChairRow> => (await p.ok("PATCH", `/api/chairs/${id}`, typeof body === "string" ? { do: body } : body)).chair;
+export const move = async (p: Person, id: string, body: unknown): Promise<ChairRow> => (await p.ok("PATCH", `/api/chairs/${id}`, typeof body === "string" ? { do: body, ...(body === "confirm" ? { weight: true } : {}) } : body)).chair;
 export async function ready(p: Person, sheet: Sheet = newSheet(), key = "737") { const a = await plane(p, key), f = await flight(p, a.id, { number: `ZZ ${no++}` }), c = await chair(p, f.id, sheet); return { plane: a, flight: f, chair: await move(p, c.id, "confirm") }; }
 export const json = <T,>(s: string | null) => JSON.parse(s!) as T;

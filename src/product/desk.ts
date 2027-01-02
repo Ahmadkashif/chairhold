@@ -5,6 +5,7 @@ import { Oops } from "../server/errors.ts";
 import type { AuditRow } from "../server/audit.ts";
 import { type AskRow, type ChairRow, closed, type FlightRow, live, type Open, openChair, openFirst, type Photo, type SheetRow } from "./book.ts";
 import { replaced } from "./earlier.ts";
+import { assertReal } from "./odd.ts";
 import { type Desk, others, settle } from "./flights.ts";
 import type { ChairMove } from "./input.ts";
 import { act } from "./moves.ts";
@@ -26,7 +27,7 @@ export async function moveChair(ws: Desk, id: string, m: ChairMove, by: string):
   if (m.do === "about") return openChair(ws.data, await save({ booking: m.booking, note: m.note }, "chair.changed", undefined, { booking: row.booking, note: row.note }, { booking: m.booking, note: m.note }));
   if (m.do === "sheet" || m.do === "answers") {
     if (!live(row.state)) throw new Oops(409, "This flight is over for the chair, so its record stays as it was.", "closed"); if (closed(c)) throw new Oops(409, openFirst, "closed");
-    let sheet = m.do === "sheet" ? m.sheet : null, note = row.note;
+    if (m.do === "sheet") assertReal({ sheet: m.sheet, units: c.station.units }); let sheet = m.do === "sheet" ? m.sheet : null, note = row.note;
     if (m.do === "answers") {
       const ask = ws.data.list<AskRow>("ask", { where: { chair_id: id }, limit: 1 })[0]; if (!ask?.answer) throw new Oops(409, "The passenger has not answered yet.");
       const a = JSON.parse(ask.answer) as { sheet: Sheet; words: string }; sheet = a.sheet; note = a.words || row.note; ws.data.update("ask", ask.id, { used_at: new Date().toISOString() });

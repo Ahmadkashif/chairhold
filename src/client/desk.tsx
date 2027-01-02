@@ -1,8 +1,10 @@
 "use client";
 import { useState } from "react";
 import type { Units } from "@/engine/say";
+import { doorOdds } from "@/engine/odd";
 import type { Door } from "@/engine/types";
 import { Field, Form } from "./form";
+import { DoorQuestion, oddStop } from "./odd";
 import { send } from "./send";
 import { Num, Text } from "./sheet-fields";
 import { heavy, read, readKg, show, showKg } from "./units";
@@ -35,13 +37,18 @@ export function TypeForm({ types }: { types: [string, string][] }) {
 }
 const nodoor: Door = { name: "Cargo door", w: 0, h: 0, kg: null, deep: null, room: null };
 export function PlaneForm({ plane, units: u }: { plane?: { id: string; name: string; tails: string; note: string; doors: Door[] }; units: Units }) {
-  const [name, setName] = useState(plane?.name ?? ""), [tails, setTails] = useState(plane?.tails ?? ""), [doors, setDoors] = useState<Door[]>(plane?.doors ?? [nodoor]);
+  const [name, setName] = useState(plane?.name ?? ""), [tails, setTails] = useState(plane?.tails ?? ""), [doors, setDoors] = useState<Door[]>(plane?.doors ?? [nodoor]), [tried, setTried] = useState(false);
   const door = (i: number, x: Partial<Door>) => setDoors(doors.map((d, k) => (k === i ? { ...d, ...x } : d))), len = (label: string, d: Door, i: number, k: "w" | "h" | "deep" | "room", required = false) => <Num label={label} unit={u} required={required} value={d[k]} text={(v) => show(v, u)} parse={(s) => read(s, u)} set={(v) => door(i, { [k]: required ? v ?? 0 : v })} />;
-  return <Form button={plane ? "Save the plane" : "Add plane"} action={async () => { const body = { name, tails, note: plane?.note ?? "", doors }; if (doors.some((d) => !d.w || !d.h)) throw new Error("Enter the width and height of every door."); if (plane) await send(`/api/planes/${plane.id}`, { do: "change", plane: body }, "PATCH"); else await send("/api/planes", body); again(); }}>
+  return <Form button={plane ? "Save the plane" : "Add plane"} action={async () => { const body = { name, tails, note: plane?.note ?? "", doors }; if (doors.some((d) => !d.w || !d.h)) throw new Error("Enter the width and height of every door."); setTried(true); oddStop(doors.flatMap(doorOdds)); if (plane) await send(`/api/planes/${plane.id}`, { do: "change", plane: body }, "PATCH"); else await send("/api/planes", body); again(); }}>
     <div className="cols"><Text label="Name" value={name} set={setName} required max={80} /><Text label="Tail numbers" value={tails} set={setTails} hint="With spaces between them. The flight list finds the plane by its tail first." max={2000} /></div>
     {doors.map((d, i) => <fieldset key={i}><legend>{d.name || `Door ${i + 1}`}</legend><div className="cols three"><Text label="Door name" value={d.name} set={(n) => door(i, { name: n })} required max={40} />{len("Clear width", d, i, "w", true)}{len("Clear height", d, i, "h", true)}<Num label="Most one piece may weigh" unit={heavy(u)} value={d.kg} text={(v) => showKg(v, u)} parse={(s) => readKg(s, u)} set={(kg) => door(i, { kg })} />{len("Depth inside, if short", d, i, "deep")}{len("Height inside, if lower", d, i, "room")}</div>{doors.length > 1 && <button type="button" className="quiet" onClick={() => setDoors(doors.filter((_, k) => k !== i))}>Take out this door</button>}</fieldset>)}
     {doors.length < 6 && <p><button type="button" className="quiet" onClick={() => setDoors([...doors, { ...nodoor, name: `Door ${doors.length + 1}` }])}>Add a door</button></p>}
+    {tried && <DoorQuestion doors={doors} set={setDoors} units={u} />}
   </Form>;
+}
+/** No limit is stored for this door, so the person who confirms says that they looked it up. */
+export function ConfirmForm({ path, button, tick }: { path: string; button: string; tick: string }) {
+  return <Form button={button} action={async () => { await send(path, { do: "confirm", weight: true }, "PATCH"); again(); }}><p className="check"><label><input type="checkbox" required /> {tick}</label></p></Form>;
 }
 export function WhyForm({ path, body, button, label, name }: { path: string; body: object; button: string; label: string; name: string }) {
   return <Form button={button} action={async (v) => { await send(path, { ...body, [name]: v[name] }, "PATCH"); again(); }}><p data-part="field"><label htmlFor={`f-${name}`}>{label}</label><textarea id={`f-${name}`} name={name} required rows={2} maxLength={name === "why" ? 500 : 1000} /></p></Form>;
@@ -61,7 +68,7 @@ export function AskLink({ id, open }: { id: string; open: boolean }) {
   return <div data-part="share">{url ? <><p><code>{url}</code></p><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(url); setSay("Copied."); } catch { setSay("Select the link and copy it."); } }}>Copy link</button></> : <button type="button" className="quiet" onClick={async () => { try { setUrl((await send<{ url: string }>("/api/ask", { chair_id: id })).url); } catch (e) { setSay((e as Error).message); } }}>{open ? "Ask again and clear the answer" : "Make a link for the passenger"}</button>}<p role="status">{say}</p></div>;
 }
 export function StationForm({ s }: { s: { units: Units; spare: number; airline: string; cro: string; claim: string; mail: number } }) {
-  return <Form button="Save settings" action={async (v) => { const units = v.units as Units; await send("/api/station", { units, spare: read(v.spare, s.units) ?? 0, airline: v.airline, cro: v.cro, claim: v.claim, mail: v.mail === "on" }, "PATCH"); window.location.assign("/app/settings?saved=1"); }}>
+  return <Form button="Save settings" action={async (v) => { const units = v.units as Units; await send("/api/station", { units, spare: v.spare === (show(s.spare, s.units) || "0") ? s.spare : read(v.spare, s.units) ?? 0, airline: v.airline, cro: v.cro, claim: v.claim, mail: v.mail === "on" }, "PATCH"); window.location.assign("/app/settings?saved=1"); }}>
     <div className="cols"><p data-part="field"><label htmlFor="units">Show sizes in</label><select id="units" name="units" defaultValue={s.units}><option value="in">Inches and pounds</option><option value="cm">Centimetres and kilograms</option></select></p><Field label={`Space to keep over the top and each side, ${s.units}`} name="spare" inputMode="decimal" defaultValue={show(s.spare, s.units) || "0"} hint="With less than this we call it tight and ask for a tape measure." /></div>
     <Field label="Airline or station name on the notices" name="airline" defaultValue={s.airline} required={false} maxLength={100} />
     <p data-part="field"><label htmlFor="cro">How a passenger reaches your Complaints Resolution Official</label><textarea id="cro" name="cro" rows={2} maxLength={400} defaultValue={s.cro} /></p><p data-part="field"><label htmlFor="claim">How a passenger files a claim</label><textarea id="claim" name="claim" rows={2} maxLength={400} defaultValue={s.claim} /></p>

@@ -45,7 +45,7 @@ export async function seedSample({ id, data }: { id: string; data: Scoped }) {
     for (const [m, who, h] of moves) { const d = act(openChair(data, row), m, who.name, at(hours + h)); row = data.update<ChairRow>("chair", row.id, d.set); who.record(d.what, `${tag}${d.subject ? `: ${d.subject}` : ""}`); }
     return row;
   };
-  const go = (m: Mv["do"]) => ({ do: m }) as Mv, whole: [Mv, Desk & { name: string }, number][] = [[go("notice"), dana, 0.1], [go("confirm"), sam, 0.5], [go("loaded"), sam, 2], [go("told"), dana, 2.2], [go("unloaded"), sam, 5], [go("off-told"), dana, 5.1], [go("back"), sam, 5.4]];
+  const go = (m: Mv["do"]) => ({ do: m }) as Mv, whole: [Mv, Desk & { name: string }, number][] = [[go("notice"), dana, 0.1], [{ do: "confirm", weight: true }, sam, 0.5], [go("loaded"), sam, 2], [go("told"), dana, 2.2], [go("unloaded"), sam, 5], [go("off-told"), dana, 5.1], [go("back"), sam, 5.4]];
   chair(rigid, f12, "K4TT2M", -122, whole); chair(glide, f88, "R9WLQ3", -76, whole);
   const harmed = chair(wet, f63, "T7NN4D", -53, [...whole.slice(0, 5), [{ do: "harm", kind: "damaged", what: "Left armrest bent and the joystick bracket cracked. Seen at the aircraft door in Seattle." }, sam, 5.3], [go("claim"), dana, 5.6]]);
   chair(m3, f51, "B2XKQ8", -30, whole);

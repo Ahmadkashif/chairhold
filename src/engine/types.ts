@@ -1,4 +1,4 @@
-/** Lengths are whole millimetres and weights are kilograms everywhere inside. Screens show inches or centimetres. */
+/** Lengths are millimetres, as exact as they were typed, and weights are kilograms everywhere inside. Screens show inches or centimetres. */
 export type Size = { l: number; w: number; h: number };
 
 /** "ask" means nobody knows yet. No chair is confirmed that way. */
@@ -41,6 +41,8 @@ export type Sheet = {
   /** Where the sizes come from. */
   from: string;
   link: string;
+  /** Unusual figures that a person said are right, see odd.ts. */
+  sure?: string[];
 };
 
 export type Door = {
@@ -54,4 +56,6 @@ export type Door = {
   deep: number | null;
   /** Height inside the hold, when it is lower than the door. */
   room: number | null;
+  /** Unusual figures that a person said are right, see odd.ts. */
+  sure?: string[];
 };

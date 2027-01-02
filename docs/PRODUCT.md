@@ -22,6 +22,8 @@ A power chair is planned for a 737. An hour before departure the airline sends a
 ## What it refuses
 - To suggest tipping a chair when nobody has said it may be tipped.
 - To let a plan through while the battery or the weight is unknown, or while nobody has checked the doors.
+- To work with a size that no real chair or door has, until a person says which unit it is in or that it is right.
+- To stay silent about weight. When no limit is stored for the door, the result says so, and the person who confirms ticks that they looked it up.
 - To let a loader mark a chair as on board without a confirmed plan.
 - To work out weight and balance, floor loads or tie-down.
 - To copy a paid dangerous goods book. It shows the public rule with a link and says that the airline's own procedure comes first.
@@ -37,7 +39,7 @@ A power chair is planned for a 737. An hour before departure the airline sends a
 1. A new user goes from sign-up to a chair that is loaded, unloaded and handed back, with no help, on a laptop and at 360 px.
 2. A changed plane takes back every plan on that flight, tells the station, and turns the loader's card red. A plan can't be loaded until a person confirms the new one.
 3. The fit is right for every chair and plane in the tables, checked against a slower second method.
-4. A chair that goes through with less than the station's own space is called tight, and someone has to tape it.
+4. A chair that goes through with less than the station's own space is called tight, and someone has to tape it. That counts for height, width and length.
 5. Tipping is offered only when the owner or the maker allowed it, and never for a battery that can spill.
 6. Every kind of battery has its own steps, taken from the public rule, with the link.
 7. Every plane type offered gives an answer, and shows where its door sizes come from.
@@ -49,3 +51,5 @@ A power chair is planned for a 737. An hour before departure the airline sends a
 13. One station can't read or change another's chairs, flights, planes, sheets, photos or people. Tests prove it for every address with an id.
 14. The count of chairs that fit is published beside the simple way, with what it does not prove.
 15. Every page passes axe WCAG 2.1 AA at 360 and 1280 px. The full job works with no outside key.
+16. A size that no chair or door has gets a question before any plan, in every form and on the passenger's page.
+17. A plan says when the weight was not compared, and confirming it needs a tick.

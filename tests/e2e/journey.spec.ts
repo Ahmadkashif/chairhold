@@ -11,6 +11,8 @@ async function paste(page: Page, text: string) { await page.goto("/app/flights")
 const paper = async (page: Page, name: string) => { const r = await page.request.get((await page.getByRole("link", { name }).getAttribute("href"))!); expect(r.status()).toBe(200); return (await pdfText(await r.body())).replace(/\s+/g, " "); };
 const sample = async (page: Page) => { await page.goto("/"); await page.getByRole("button", { name: "Try a sample station" }).first().click(); await page.waitForURL("**/app"); };
 const open = async (page: Page, name: string) => { await page.goto("/app"); await page.locator(".board-chairs a", { hasText: name }).first().click(); await page.waitForURL(/\/app\/chairs\/.+/); };
+/** No limit is stored for these doors, so the person who confirms ticks that they looked it up. */
+async function confirm(page: Page, name = "Confirm this plan") { await expect(page.locator(".fit-say")).toContainText("Weight was not compared"); await page.getByRole("checkbox", { name: /I looked it up: the .* door takes/ }).check(); await page.getByRole("button", { name }).click(); }
 async function tickAll(page: Page) { const b = page.locator(".steps input"); for (let i = 0; i < await b.count(); i++) await b.nth(i).check(); }
 
 // Each run has its own address, so the sign-up limit does not stop the tests.
@@ -60,7 +62,7 @@ test("from sign-up to a chair that comes back, with a swap on the way, then invi
   await expect(page.locator(".photos li")).toHaveCount(1);
 
   // A name under the plan, the notice, the tag.
-  await page.getByRole("button", { name: "Confirm this plan" }).click();
+  await confirm(page);
   await expect(heading(page, "Ready to load")).toBeVisible();
   await page.locator(".duties li", { hasText: "Written notice" }).getByRole("button", { name: "Done" }).click();
   await expect(page.locator(".duties li", { hasText: "Written notice" })).toContainText("Owner,");
@@ -92,7 +94,7 @@ test("from sign-up to a chair that comes back, with a swap on the way, then invi
   await page.getByRole("link", { name: "Check the doors" }).click();
   await page.getByRole("button", { name: "These sizes are right for our planes" }).click();
   await expect(page.getByText(/Doors checked by Owner/)).toHaveCount(2);
-  await page.goto(chair); await page.getByRole("button", { name: "Confirm this plan" }).click();
+  await page.goto(chair); await confirm(page);
   await expect(heading(page, "Ready to load")).toBeVisible();
 
   // On board, off, and back.
@@ -190,14 +192,14 @@ test("a chair that does not fit moves to a flight that takes it, and a tight one
   await expect(page.locator(".fit-say")).toContainText("Too high by 0.6 in.");
   await page.locator(".flights-else li", { hasText: "ZZ 418" }).getByRole("button", { name: "Move the chair here" }).click();
   await expect(page.locator(".crumb")).toContainText("ZZ 418");
-  await page.getByRole("button", { name: "Confirm this plan" }).click();
+  await confirm(page);
   await expect(heading(page, "Ready to load")).toBeVisible();
   await page.getByRole("button", { name: "Take back the last step" }).click();
   await expect(page.getByRole("button", { name: "Confirm this plan" })).toBeVisible();
   // With a wider margin the same 2.5 in is tight, and someone has to say that they taped it.
   const chair = page.url();
   await page.goto("/app/settings"); await page.getByLabel(/Space to keep over the top and each side, in/).fill("3"); await page.getByRole("button", { name: "Save settings" }).click(); await expect(page.getByText(/^Saved/).first()).toBeVisible();
-  await page.goto(chair); await expect(page.locator(".fit-say")).toContainText("Tight through"); await page.getByRole("button", { name: "I taped it, confirm this plan" }).click();
+  await page.goto(chair); await expect(page.locator(".fit-say")).toContainText("Tight through"); await confirm(page, "I taped it, confirm this plan");
   await expect(heading(page, "Ready to load")).toBeVisible();
 });
 
@@ -218,6 +220,30 @@ test("the owner's answers replace the guesses, and tipping needs their word", as
   await page.getByRole("button", { name: "Use these answers" }).click();
   await expect(page.locator(".fit-say")).toContainText("laid on its side"); await expect(page.getByRole("button", { name: /onfirm this plan/ })).toBeVisible();
   await who.reload(); await expect(who.getByText("The airline is using your answers")).toBeVisible(); await at.close();
+});
+
+test("sizes that no chair or door has are asked about, on the passenger's phone and at the desk", async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await signUp(page); await page.goto("/app/settings"); await page.getByLabel("Show sizes in").selectOption("Centimetres and kilograms"); await page.getByRole("button", { name: "Save settings" }).click(); await expect(page.getByText(/^Saved/).first()).toBeVisible();
+  // A door typed in inches where the station measures in centimeters.
+  await page.goto("/app/planes"); await page.getByText("Type the door sizes").click(); const form = page.locator("details", { hasText: "Type the door sizes" });
+  await form.getByLabel("Name", { exact: true }).fill("Embraer 175"); await form.getByLabel("Clear width, cm").fill("48"); await form.getByLabel("Clear height, cm").fill("35"); await form.getByLabel("Most one piece may weigh, kg").fill("300"); await form.getByRole("button", { name: "Add plane" }).click();
+  const ask = page.getByRole("group", { name: "Check these figures" }); await expect(ask).toContainText("The cargo door is 48 x 35 cm here, and we know no cargo door that small. Is this in inches?"); await checkPage(page);
+  await ask.getByRole("button", { name: "Yes, read it as inches" }).click(); await expect(form.getByLabel("Clear height, cm")).toHaveValue("88.9"); await expect(ask).toHaveCount(0); await form.getByRole("button", { name: "Add plane" }).click();
+  await page.getByRole("button", { name: "These sizes are right for our planes" }).click(); await expect(page.getByText(/Doors checked by/)).toBeVisible();
+  await page.goto("/app/flights"); await page.getByLabel("Flight", { exact: true }).fill("ZZ 77"); await page.getByLabel("Departs").fill("23:40"); await page.getByLabel("From", { exact: true }).fill("PIT"); await page.getByLabel("To", { exact: true }).fill("BOS"); await page.getByRole("button", { name: "Add flight" }).click(); await expect(page.getByText("ZZ 77").first()).toBeVisible();
+  // The chair of the report: 42 x 25 x 46 in, typed as centimeters.
+  await page.goto("/app/chairs/new"); await page.getByLabel("Maker and model").fill("Joan's chair"); await page.getByLabel("Weight with batteries, kg").fill("90"); await page.getByLabel("Kind of battery").selectOption("Sealed battery (gel or AGM)");
+  for (const [k, v] of [["Length", "42"], ["Width", "25"], ["Height", "46"]]) await page.getByLabel(`${k}, cm`).fill(v);
+  await page.getByRole("button", { name: "Add chair" }).click(); await expect(ask).toContainText("“As ridden” is 42 x 25 x 46 cm here"); await expect(ask).toContainText("Is this in inches?"); await checkPage(page);
+  // Someone insists, and the passenger then corrects it.
+  await ask.getByRole("button", { name: "No, it is right as it is" }).click(); await page.getByRole("button", { name: "Add chair" }).click(); await page.waitForURL(/\/app\/chairs\/(?!new)/); await expect(page.locator(".fit-say")).toContainText("Fits through the cargo door");
+  await page.getByRole("button", { name: "Make a link for the passenger" }).click(); const url = await page.locator("[data-part=share] code").innerText(), at = await browser.newContext({ viewport: { width: 360, height: 740 } }), who = await at.newPage();
+  await who.goto(url); await who.getByLabel("Height, cm").fill("45"); await who.getByRole("button", { name: "Send to the airline" }).click();
+  const theirs = who.getByRole("group", { name: "Check these figures" }); await expect(theirs).toContainText("Is this in inches?"); await checkPage(who);
+  await theirs.getByRole("button", { name: "Yes, read it as inches" }).click(); await expect(who.getByLabel("Height, cm")).toHaveValue("114.3"); await who.getByRole("button", { name: "Send to the airline" }).click(); await expect(who.getByText("Your answers are with the airline")).toBeVisible(); await at.close();
+  await page.reload(); await page.getByRole("button", { name: "Use these answers" }).click();
+  await expect(page.locator(".fit-say")).toHaveText("Does not fit. At best it is 114.3 cm high, and the cargo door is 88.9 cm. Too high by 25.4 cm."); await expect(page.getByRole("button", { name: "Confirm this plan" })).toHaveCount(0); await checkPage(page);
 });
 
 test("a loader writes down damage with a photo, and a station changes its settings", async ({ page, browser }) => {

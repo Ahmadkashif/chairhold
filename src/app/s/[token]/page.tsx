@@ -29,6 +29,7 @@ export default async function Page({ params }: PageProps<"/s/[token]">) {
       <div className="card-main"><div><p className="card-kg">{sheet.kg === null ? "Weight not known" : both(sheet.kg).split(" (")[0]}</p><p>{sheet.kg !== null && `${both(sheet.kg).split("(")[1].replace(")", "")}${sheet.battery === "none" ? "" : " with batteries"}. `}{sheet.name}</p></div>
         {plan && !wait && <svg viewBox={`-50 -50 ${plan.across + 100} ${plan.high + 60}`} role="img" aria-label={`${wayName(plan)}. ${sheet.shapes[plan.shape].name}.`}><Chair sheet={sheet} plan={plan} /></svg>}</div>
       <dl className="card-facts"><div><dt>Battery</dt><dd>{batteryName[sheet.battery]}</dd></div>{plan && !wait && <><div><dt>Way</dt><dd>{wayName(plan)}</dd></div><div><dt>Door</dt><dd>{plan.door}, {chairSize(plan.high, u)} high</dd></div></>}</dl>
+      {plan?.unweighed && !wait && (st === "ready" || st === "loaded") && <p className="card-note"><strong>Weight:</strong> no limit is stored for this door. {c.confirm!.by} looked it up.</p>}
       {k?.captain && !wait && (st === "ready" || st === "loaded") && <p className="card-note"><strong>Captain:</strong> {k.captain}</p>}
       {st === "loaded" && marks.harm && <p className="card-plan"><strong>{{ damaged: "Damaged", late: "Late", lost: "Not found" }[marks.harm.kind]}.</strong> {marks.harm.what} Written down by {marks.harm.by}. The passenger desk knows.</p>}
       {v.row.note && <section className="card-owner"><h2>The owner says</h2><p>{v.row.note}</p></section>}

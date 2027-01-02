@@ -1,4 +1,4 @@
-import { asks, type Fit, fit, mark, type Plan } from "../engine/fit.ts";
+import { asks, judge, type Judged, mark, type Plan } from "../engine/fit.ts";
 import { batteryPlan, type BatteryPlan } from "../engine/battery.ts";
 import type { Units } from "../engine/say.ts";
 import type { Door, Sheet } from "../engine/types.ts";
@@ -22,14 +22,14 @@ export type Photo = { id: string; when: "before" | "loaded" | "after" | "label";
 export const planeDoors = (p: PlaneRow) => JSON.parse(p.doors) as Door[];
 export const sheetOf = (r: { sheet: string }) => JSON.parse(r.sheet) as Sheet;
 
-export type Open = { row: ChairRow; sheet: Sheet; flight: FlightRow; plane: PlaneRow; station: StationRow; fit: Fit; battery: BatteryPlan; asks: ReturnType<typeof asks>; confirm: Confirm | null; was: Was | null; marks: Marks; ticks: string[]; photos: Photo[]; mark: string };
+export type Open = { row: ChairRow; sheet: Sheet; flight: FlightRow; plane: PlaneRow; station: StationRow; fit: Judged; battery: BatteryPlan; asks: ReturnType<typeof asks>; confirm: Confirm | null; was: Was | null; marks: Marks; ticks: string[]; photos: Photo[]; mark: string };
 
 export function stationOf(data: Scoped): StationRow {
   return data.list<StationRow>("station", { order: "updated_at", limit: 1 })[0] ?? data.insert<StationRow>("station", {});
 }
 export function open(row: ChairRow, flight: FlightRow, plane: PlaneRow, station: StationRow): Open {
-  const sheet = sheetOf(row), doors = planeDoors(plane), f = fit(sheet, doors, station.spare), marks = JSON.parse(row.marks) as Marks;
-  return { row, sheet, flight, plane, station, fit: f, battery: batteryPlan(sheet, f.plan), asks: asks(sheet, f, plane.confirmed_by), confirm: row.confirm ? (JSON.parse(row.confirm) as Confirm) : null, was: row.was ? (JSON.parse(row.was) as Was) : null, marks, ticks: JSON.parse(row.ticks) as string[], photos: JSON.parse(row.photos) as Photo[], mark: mark(sheet, doors, station.spare) };
+  const sheet = sheetOf(row), doors = planeDoors(plane), f = judge(sheet, doors, station.spare), marks = JSON.parse(row.marks) as Marks;
+  return { row, sheet, flight, plane, station, fit: f, battery: batteryPlan(sheet, f.plan), asks: asks(sheet, f, plane.confirmed_by, station.units), confirm: row.confirm ? (JSON.parse(row.confirm) as Confirm) : null, was: row.was ? (JSON.parse(row.was) as Was) : null, marks, ticks: JSON.parse(row.ticks) as string[], photos: JSON.parse(row.photos) as Photo[], mark: mark(sheet, doors, station.spare) };
 }
 export function openChair(data: Scoped, row: ChairRow): Open {
   const flight = data.get<FlightRow>("flight", row.flight_id);
@@ -52,10 +52,11 @@ export function status(c: Open): { light: Light; say: string } {
   if (c.flight.off) return { light: "stop", say: "Flight cancelled. Move the chair to another" };
   if (row.state === "loaded") return { light: "go", say: marks.told ? "On board, passenger told" : "On board. Tell the passenger" };
   if (row.state === "ready") return { light: "go", say: "Ready to load" };
+  if (f.odd.length) return { light: "ask", say: `Check ${f.odd[0].of === "weight" ? "a weight" : "a size"} of the ${f.odd[0].what}. It looks like another unit` };
   if (f.verdict === "no") return { light: "stop", say: c.was ? `Does not fit the ${c.plane.name}` : "Does not fit" };
   if (c.battery.stop) return { light: "ask", say: c.battery.stop };
   if (c.was) return { light: "ask", say: { swap: "New plane: confirm the new plan", doors: "Door sizes changed: confirm again", chair: "Chair changed: confirm again", flight: "New flight: confirm the plan" }[c.was.why] };
-  if (c.asks.length) return { light: "ask", say: c.asks[0].say };
+  const first = c.asks.find((a) => a.key !== "weight"); if (first) return { light: "ask", say: first.say };
   return { light: "ask", say: "Check the plan and confirm" };
 }
 
